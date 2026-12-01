@@ -251,7 +251,7 @@
 .bg-tag .bolt,.bg-mk .bolt,.bg-mk2 .bolt{display:inline-block}
 @media print{@page{size:A4 portrait;margin:0}}`;
 
-  // d: {customer, name, sub(예: '일반' / '전도성'), code, qty, photos:[이미지 주소], outline:true}
+  // d: {customer, name, sub(예: '일반' / '전도성'), code, qty, photos:[이미지 주소], outline:true, ink:0.55(사진 진하기 0.3~0.95)}
   function oneBagLabel(d, logo) {
     const nmLen = String(d.name || '').length;
     const ph = (d.photos || []).slice(0, d.twoPhotos ? 2 : 1); // 기본은 크게 1장
@@ -261,7 +261,7 @@
     const sub = d.sub ? (marked ? bolt : '') + esc(d.sub) : '';
     const mk = marked ? ['tl', 'tr', 'bl', 'br'].map(p => `<span class="bg-mk ${p}">${sub}</span>`).join('') : '';
     return `<div class="bg${marked ? ' marked' : ''}">
-      <div class="bg-ph${ph.length > 1 ? ' two' : ''}">${ph.map(src => `<img${d.outline === false ? '' : ' data-outline="1"'} src="${esc(src)}" alt="">`).join('')}${mk}</div>
+      <div class="bg-ph${ph.length > 1 ? ' two' : ''}">${ph.map(src => `<img${d.outline === false ? '' : ` data-outline="1"${d.ink ? ` data-ink="${+d.ink}"` : ''}`} src="${esc(src)}" alt="">`).join('')}${mk}</div>
       <div class="bg-tx">
         ${marked ? `<span class="bg-mk2">${sub}</span>` : ''}
         <div class="bg-cu">${esc(d.customer || '')}</div>
@@ -294,12 +294,14 @@
           const lum = new Float32Array(n);
           for (let i = 0; i < n; i++) lum[i] = 0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2];
           const srt = Array.from(lum).sort((p, q) => p - q);
-          const dark = srt[Math.floor(n * 0.03)], bg = srt[Math.floor(n * 0.6)]; // 제품(어두움)·배경(밝은 쪽) 밝기
+          // 배경은 밝은 쪽 10%로 잡음(제품이 사진 대부분을 차지해도 제품이 하얗게 날아가지 않게, 2026-12-01)
+          const dark = srt[Math.floor(n * 0.03)], bg = srt[Math.floor(n * 0.9)]; // 제품(어두움)·배경(밝은 쪽) 밝기
+          const ink = Math.min(0.95, Math.max(0.3, parseFloat(img.dataset.ink) || 0.55)); // 가장 진한 곳 잉크 비율(d.ink)
           const hi = dark + (bg - dark) * 0.55; // 이보다 밝으면 흰색(배경 무늬 지움)
           for (let i = 0; i < n; i++) {
             let t = (lum[i] - dark) / (hi - dark); t = t < 0 ? 0 : t > 1 ? 1 : t; // 0 = 제품, 1 = 배경
             t = Math.pow(t, 0.8);
-            const v = 255 - (1 - t) * 255 * 0.55; // 가장 진한 곳도 55% 잉크
+            const v = 255 - (1 - t) * 255 * ink; // 가장 진한 곳 잉크(기본 55%)
             px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v;
           }
           x.putImageData(d, 0, 0);
