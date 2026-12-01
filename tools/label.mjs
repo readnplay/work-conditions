@@ -27,12 +27,12 @@ if (!['mold', 'bag'].includes(req.type) && (!customer || !product)) {
 }
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(here, '../logo.png')).toString('base64');
 const dataUrl = f => `data:image/${/.png$/i.test(f) ? 'png' : 'jpeg'};base64,` + fs.readFileSync(f).toString('base64');
-// 포대 라벨: { type:'bag', tag:{customer, name, sub, code, qty, photos:[로컬 사진 경로], outline}, count }
+// 포대 라벨: { type:'bag', tag:{customer, name, sub, code, qty, note, photos:[로컬 사진 경로], outline, ink}, count, per(2=파렛트 라벨 A4에 2장) }
 const kind = req.type || 'label';
 const body = kind === 'mold'
   ? moldTagPagesHTML({ ...req.tag, photo: req.tag.photo ? dataUrl(req.tag.photo) : '' }, req.count, logo)
   : kind === 'bag'
-    ? bagLabelPagesHTML({ ...req.tag, photos: (req.tag.photos || []).map(dataUrl) }, req.count, logo)
+    ? bagLabelPagesHTML({ ...req.tag, photos: (req.tag.photos || []).map(dataUrl) }, req.count, logo, req.per)
     : labelPagesHTML(customer, product, { qty: req.qty, date: req.date, count: req.count, small: req.small, big: req.big, wide: req.wide }, logo);
 const css = { mold: MOLD_CSS, bag: BAG_CSS, label: LABEL_CSS }[kind];
 const title = { mold: '금형 표찰', bag: '포대 라벨', label: '현품표' }[kind];

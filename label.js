@@ -247,6 +247,17 @@
 .bg-mk.tl{left:2mm;top:2mm}.bg-mk.br{right:2mm;bottom:2mm}.bg-mk.bl{left:2mm;bottom:2mm}.bg-mk.tr{right:2mm;top:2mm}
 .bg.marked .bg-tag{font-size:30pt;border-width:2mm}
 .bg-mk2{position:absolute;right:5mm;top:3mm;border:1.2mm solid #000;border-radius:2mm;padding:0 2mm;font-size:18pt;font-weight:900;line-height:1.2}
+/* 파렛트 라벨: A4 한 장에 2장(랩핑한 파렛트에 붙임, 사용자 요청 2026-12-01) */
+.bg-page.p2{grid-template-rows:repeat(2,1fr);row-gap:5mm;padding:7mm}
+.p2 .bg{grid-template-columns:80mm 1fr;border-width:1.5px}
+.p2 .bg-ph img,.p2 .bg-ph canvas{max-height:120mm}
+.p2 .bg-cu{font-size:20pt}
+.p2 .bg-nm{font-size:44pt}.p2 .bg-nm.m{font-size:38pt}.p2 .bg-nm.s{font-size:30pt}
+.p2 .bg-code{font-size:22pt}
+.p2 .bg-qty{font-size:58pt;margin-top:4mm;white-space:nowrap}.p2 .bg-qty small{font-size:22pt}
+.p2 .bg-note{font-size:20pt;font-weight:800;margin-top:3mm}
+.p2 .bg-logo{height:12mm}
+.bg-note{font-size:14pt;font-weight:700;margin-top:2mm;word-break:keep-all}
 .bolt{height:.95em;width:auto;vertical-align:-.12em;margin-right:.08em}
 .bg-tag .bolt,.bg-mk .bolt,.bg-mk2 .bolt{display:inline-block}
 @media print{@page{size:A4 portrait;margin:0}}`;
@@ -268,16 +279,19 @@
         <div class="bg-nm${nmLen > 14 ? ' s' : nmLen > 9 ? ' m' : ''}">${esc(d.name || '')}</div>
         <div class="bg-sub">${d.sub ? `<span class="bg-tag">${sub}</span>` : ''}${d.code ? `<span class="bg-code">${esc(d.code)}</span>` : ''}</div>
         ${d.qty ? `<div class="bg-qty"><small>수량</small>${esc(d.qty)}</div>` : ''}
+        ${d.note ? `<div class="bg-note">${esc(d.note)}</div>` : ''}
         ${logo ? `<img class="bg-logo" src="${esc(logo)}" alt="GAON TECH">` : ''}
       </div></div>`;
   }
-  function bagLabelPagesHTML(d, count = 3, logo = 'logo.png') {
-    const n = Math.max(1, Math.min(60, parseInt(count, 10) || 3));
+  // per: 한 장에 몇 장(3 = 포대 라벨 기본, 2 = 파렛트 라벨)
+  function bagLabelPagesHTML(d, count = 3, logo = 'logo.png', per = 3) {
+    per = per === 2 ? 2 : 3;
+    const n = Math.max(1, Math.min(60, parseInt(count, 10) || per));
     const tags = Array.from({ length: n }, () => oneBagLabel(d, logo));
     const pages = [];
-    for (let i = 0; i < tags.length; i += 3) {
-      const t = tags.slice(i, i + 3);
-      pages.push(`<div class="bg-page">${t.join('')}${'<div></div>'.repeat(3 - t.length)}</div>`);
+    for (let i = 0; i < tags.length; i += per) {
+      const t = tags.slice(i, i + per);
+      pages.push(`<div class="bg-page${per === 2 ? ' p2' : ''}">${t.join('')}${'<div></div>'.repeat(per - t.length)}</div>`);
     }
     return pages.join('');
   }
