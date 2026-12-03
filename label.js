@@ -83,7 +83,7 @@
     if (opt.wide) return wideLabel(c, p, opt, logo);
     const sz = v => (String(v).length > 34 ? ' xs' : String(v).length > 19 ? ' s' : '');
     const rows = labelRows(c, p, opt);
-    const h = (opt.big ? Math.min(14, 104 / rows.length) : opt.small ? Math.min(5, 38 / rows.length) : Math.min(8.6, 72 / rows.length)).toFixed(2); // 줄이 많아도 한 칸 안에 들어가게
+    const h = (opt.big ? Math.min(14, 104 / rows.length) : opt.small ? Math.min(5, 38 / rows.length) : Math.min(8.6, 68 / rows.length)).toFixed(2); // 줄이 많아도 한 칸 안에 들어가게
     return `<div class="gl-label"><div class="gl-head">${logo ? `<img src="${esc(logo)}" alt="GAON TECH">` : ''}<span>현품표</span></div><table>
       ${rows.map(([k, v]) => `<tr><td class="gl-k" style="height:${h}mm">${esc(k)}</td><td class="gl-v${k === '수량' ? ' q' : sz(v)}" style="height:${h}mm">${esc(v)}</td></tr>`).join('')}
       </table></div>`;
