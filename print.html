@@ -364,9 +364,11 @@ $('#findMsg').onclick = e => {
     cur = c || { name: m.customer, label: {} };
     fillFromCatalog(cur, {});
   }
-  // 찾은 값(PM 자료가 목록보다 우선) → 칸에 넣기
-  if (m.title) $('#f_title').value = m.title;
-  for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) if (m[k]) $('#f_' + k).value = m[k];
+  // 제품목록에서 찾았으면 목록 값 그대로, PM 자료에서 찾았으면 찾은 값으로 칸 채우기
+  if (!(c && p)) {
+    if (m.title) $('#f_title').value = m.title;
+    for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) if (m[k]) $('#f_' + k).value = m[k];
+  }
   $('#f_qty').value = FOUND.qty || m.pack || $('#f_qty').value;
   $('#diff').innerHTML = `<p class="note">찾은 근거: ${esc(m.why)}${m.source === 'pm' ? ' — 제품목록에 없고 PM 자료에서 찾았어요. 칸을 한 번 더 봐 주세요.' : ''}</p>` + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
   show();
