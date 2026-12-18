@@ -262,7 +262,10 @@ $('#findBtn').onclick = async () => {
   $('#findBtn').disabled = true;
   try {
     FOUND = await api('find', { body: { text } });
-    const ms = FOUND.matches || [];
+    const rank = { 높음: 0, 보통: 1, 낮음: 2 };
+    FOUND.matches = (FOUND.matches || []).sort((a, b) => (rank[a.confidence] ?? 3) - (rank[b.confidence] ?? 3));
+    if (!/\d+\s*장/.test(text)) delete FOUND.count; // 장 수는 글에 'N장'이 있을 때만
+    const ms = FOUND.matches;
     msg.innerHTML = (ms.length ? '<p class="note">맞는 것을 눌러 주세요.</p>' : '<p class="err">찾지 못했어요. 조금 더 적어 보거나 아래 버튼으로 직접 채워 주세요.</p>')
       + ms.map((m, i) => `<div class="cand" data-i="${i}"><b>${esc(m.name || m.code)}</b><span class="c ${esc(m.confidence)}">${esc(m.confidence)}</span><br>${esc(m.customer)} · ${esc(m.code)}${m.pack ? ' · 박스당 ' + esc(m.pack) : ''}<p>${esc(m.why)}${m.source === 'pm' ? ' (PM 자료)' : ''}</p></div>`).join('')
       + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
