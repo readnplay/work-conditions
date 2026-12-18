@@ -7,7 +7,8 @@ param(
   [string]$ToFile = '',
   [int]$Copies = 1,
   [int]$Repeat = 1,   # 쪽 묶음을 N번 반복해서 보냄 (A4 100장 = 1쪽 PDF × 100)
-  [int]$Dpi = 300
+  [int]$Dpi = 300,
+  [switch]$Color      # 컬러로 뽑을 때만
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -54,6 +55,7 @@ if (-not $pd.PrinterSettings.IsValid) { throw "프린터를 찾을 수 없음: $
 $pd.PrinterSettings.Copies = [int16][math]::Max(1, $Copies)
 $pd.PrinterSettings.Collate = $true
 $pd.DefaultPageSettings.Landscape = $false
+if (-not $Color) { $pd.DefaultPageSettings.Color = $false }  # 컬러 토너가 없어 흑백 (대표님 12/18, PM 자료)
 $a4 = $pd.PrinterSettings.PaperSizes | Where-Object { $_.Kind -eq [System.Drawing.Printing.PaperKind]::A4 } | Select-Object -First 1
 if ($a4) { $pd.DefaultPageSettings.PaperSize = $a4 }
 $pd.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)

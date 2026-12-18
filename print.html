@@ -349,7 +349,11 @@ function fillFromCatalog(c, p) {
   $('#f_qty').value = p.pack || '';
   $('#f_showDate').checked = !!L.showDate; $('#f_date').value = '';
   $('#f_madeIn').checked = !!L.madeIn;
+  // 거래처별 기본 크기 (PM 자료: 원일은 작게·방진패드는 가로형(대표님 12/04), 에이루트는 크게). 화면에서 바꿀 수 있음
+  const sz = (/방진패드/.test(p.lname || p.name || '') && c.name === '원일') ? '가로형' : DEFAULT_SIZE[c.name] || '보통';
+  const r = document.querySelector(`input[name=size][value="${sz}"]`); if (r) r.checked = true;
 }
+const DEFAULT_SIZE = { 원일: '작게', 에이루트: '크게' };
 function setCodeLabel(v) { const s = $('#f_codeLabel'); if (![...s.options].some(o => o.value === v)) s.add(new Option(v, v)); s.value = v; }
 function listProducts() {
   const c = CAT.customers.find(x => x.name === $('#cust').value);
