@@ -1,6 +1,6 @@
 // 거래명세서 PDF 만들기 (기존 ★★ 거래명세서.xlsx 양식: A4 한 장에 공급받는자용 + 공급자용)
 // 사용: node tools/statement.mjs <입력.json> <출력.pdf>
-// 입력: { customerName, date:'2026-11-11', items:[{date:'11/11', name, qty, price, note}], vat:true }
+// 입력: { customerName, date:'2026-11-11', items:[{date:'11/11', name, qty, price, note} | {text:true, name:'※ 납품처: …'}], vat:true, buyer?:{bizNo,name,ceo,tel,bizType,bizItem,addr} }
 //   공급받는자 정보는 앱 제품목록의 거래처 info.bill 에서 가져옴(없으면 입력의 buyer 사용)
 //   인장은 비공개 폴더 seed/stamp.jpg (공개 저장소에 넣지 않음)
 // 발행하면 사용한 단가를 제품목록의 최종 단가(price)로 저장하고 단가 이력(priceHist)에 추가 (--no-update 로 끔)
@@ -57,7 +57,8 @@ const copy = title => `<section class="cp">
   <div class="parties">${party('공급자', SUPPLIER, true)}${party('공급받는자', buyer, false)}</div>
   <table class="it"><thead><tr><th style="width:9%">날짜</th><th>품명 및 규격</th><th style="width:10%">수량</th><th style="width:10%">단가</th><th style="width:14%">공급가액</th><th style="width:11%">세액</th><th style="width:11%">비고</th></tr></thead>
     <tbody>${Array.from({ length: rowsN }, (_, i) => { const it = items[i];
-      return it ? `<tr><td>${esc(it.date)}</td><td class="l">${esc(it.name)}</td><td class="r">${won(it.qty)}</td><td class="r">${won(it.price)}</td><td class="r">${won(it.supply)}</td><td class="r">${won(it.tax)}</td><td>${esc(it.note || '')}</td></tr>`
+      return it && it.text ? `<tr><td></td><td class="l" colspan="6">${esc(it.name)}</td></tr>` // 글만 쓰는 줄(예: 납품처)
+        : it ? `<tr><td>${esc(it.date)}</td><td class="l">${esc(it.name)}</td><td class="r">${won(it.qty)}</td><td class="r">${won(it.price)}</td><td class="r">${won(it.supply)}</td><td class="r">${won(it.tax)}</td><td>${esc(it.note || '')}</td></tr>`
         : '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'; }).join('')}</tbody></table>
   <table class="ft"><tr><td class="k" style="width:9%">인수인</td><td style="width:22%;text-align:right;padding-right:3mm">(인)</td>
     <td class="k" style="width:10%">공급가액</td><td class="r b">${won(total.supply)}</td><td class="k" style="width:8%">세액</td><td class="r b">${won(total.tax)}</td>
@@ -93,8 +94,11 @@ console.log('PDF:', path.resolve(outFile), '공급가액', total.supply, '세액
 
 // 발행 기록 + 최종 단가 갱신
 const dataDir = path.join(here, '../../거래명세서/data');
-fs.mkdirSync(dataDir, { recursive: true });
-fs.writeFileSync(path.join(dataDir, `${dateTxt}_${req.customerName}_${Date.now()}.json`), JSON.stringify({ ...req, buyer, items, total, file: path.resolve(outFile) }, null, 1));
+// --no-update(시험·미리보기)면 발행 기록도 남기지 않음 — 월말 합산에 섞이지 않게
+if (!noUpdate) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(path.join(dataDir, `${dateTxt}_${req.customerName}_${Date.now()}.json`), JSON.stringify({ ...req, buyer, items, total, file: path.resolve(outFile) }, null, 1));
+}
 if (!noUpdate && cust) {
   let changed = false;
   for (const it of items) {
