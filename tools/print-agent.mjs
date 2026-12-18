@@ -53,7 +53,7 @@ const EDGE_PROFILE = path.join(os.tmpdir(), 'gaon-print-edge'); // 평소 쓰는
 function jobHTML(job) {
   const c = { name: job.customerName, label: job.label };
   const p = { ...job.product, lcode: job.product.code, lname: job.product.name, lmaterial: job.product.material };
-  const opt = { qty: job.qty, date: job.date, count: job.count, small: job.size === '작게', big: job.size === '크게', wide: job.size === '가로형', ru: job.ru };
+  const opt = { qty: job.qty, date: job.date, count: job.count, small: job.size === '작게', big: job.size === '크게', wide: job.size === '가로형', tr: job.tr };
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>현품표</title><style>body{margin:0}${LABEL_CSS}</style></head><body>${labelPagesHTML(c, p, opt, LOGO)}</body></html>`;
 }
 const safe = v => String(v || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 40);

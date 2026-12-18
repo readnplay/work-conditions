@@ -4,7 +4,8 @@
 // POST ?a=read  {image}      현품표 사진 → 칸 읽기 (Claude)
 // POST ?a=job   {label,...}  출력 요청 → 대기열 → 공장 PC(tools/print-agent.mjs)가 꺼내 인쇄
 // POST ?a=find  {text}      아는 만큼만 적은 글 → 제품목록·PM자료(print:kb)에서 찾아 칸 채우기 (Claude)
-// POST ?a=ru    {values}    현품표 값 → 러시아어 (Claude, 30일 보관)
+// POST ?a=tr    {values,langs} 현품표 값 → 영어·베트남어 (Claude, 30일 보관)
+// 화면 언어: body.lang = 'ru' 이면 설명(why·notes)을 러시아어로 (러시아어 쓰는 직원용)
 // 로컬 확인용: GET ?a=pull / POST ?a=done (x-agent-key) — 실제 PC 프로그램은 Redis를 직접 씀
 import crypto from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
@@ -91,7 +92,7 @@ const READ_TOOL = {
   },
 };
 
-async function readPhoto(dataUrl) {
+async function readPhoto(dataUrl, lang) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
   if (!m) throw new Error('사진 형식이 맞지 않습니다');
   if (m[2].length > 6_000_000) throw new Error('사진이 너무 큽니다');
@@ -99,7 +100,7 @@ async function readPhoto(dataUrl) {
   const r = await client.messages.create({
     model: 'claude-haiku-5-5',
     max_tokens: 1500,
-    system: READ_SYSTEM,
+    system: READ_SYSTEM + (lang === 'ru' ? '\n- 사용자는 러시아어를 씁니다. notes 는 러시아어로 씁니다.' : ''),
     tools: [READ_TOOL],
     tool_choice: { type: 'tool', name: 'label_fields' },
     messages: [{ role: 'user', content: [
@@ -133,7 +134,7 @@ const FIND_TOOL = {
     qty: { type: 'string' }, count: { type: 'integer' }, notes: { type: 'string' },
   }, required: ['matches'] },
 };
-async function findProduct(text) {
+async function findProduct(text, lang) {
   text = s(text, 300);
   if (!text) throw new Error('아는 내용을 적어 주세요');
   const cat = await catalog();
@@ -143,33 +144,40 @@ async function findProduct(text) {
   const pm = Object.entries(kb.files || {}).map(([f, t]) => `### ${f}\n${t}`).join('\n\n').slice(0, 60000);
   const client = new Anthropic();
   const r = await client.messages.create({
-    model: 'claude-haiku-5-5', max_tokens: 2000, system: FIND_SYSTEM, tools: [FIND_TOOL], tool_choice: { type: 'tool', name: 'found' },
+    model: 'claude-haiku-5-5', max_tokens: 2000, system: FIND_SYSTEM + (lang === 'ru' ? RU_NOTE + ' 현장 글이 러시아어일 수 있습니다.' : ''), tools: [FIND_TOOL], tool_choice: { type: 'tool', name: 'found' },
     messages: [{ role: 'user', content: `[제품목록] (거래처 | 현품표업체명 | 품번 | 현품표품번 | 품명 | 현품표품명 | 규격 | 원료 | GRADE | 색상 | 박스당수량)\n${lines.join('\n')}\n\n[PM 자료]\n${pm || '(없음)'}\n\n[현장에서 적은 글]\n${text}` }],
   });
   const t = r.content.find(b => b.type === 'tool_use');
   return t ? t.input : { matches: [] };
 }
 
-// ── 러시아어 ──
-const RU_KEYS = ['title', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'];
-async function toRussian(values) {
-  const v = {}; for (const k of RU_KEYS) v[k] = s(values?.[k], 200);
-  const key = 'print:ru:' + crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex');
+// ── 현품표에 함께 넣는 말 (영어·베트남어) ──
+const TR_FIELDS = ['title', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'];
+const TR_LANGS = { en: '영어(English)', vi: '베트남어(Tiếng Việt)' };
+async function translateTo(lang, values) {
+  const v = {}; for (const k of TR_FIELDS) v[k] = s(values?.[k], 200);
+  const key = `print:tr:${lang}:` + crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex');
   const hit = hasRedis ? await redis('GET', key) : null;
   if (hit) return JSON.parse(hit);
   const client = new Anthropic();
   const r = await client.messages.create({
     model: 'claude-haiku-5-5', max_tokens: 800,
-    system: '공장 박스 현품표(제품 라벨)의 값을 러시아어로 옮깁니다. 품번·모델·숫자·규격 기호(Ø, ×, *, mm)·영문 원료 상표(LG, LUPOY, SABIC 등)·영문 약어는 그대로 둡니다. 한국어 낱말만 짧은 러시아어 라벨 표현으로 바꿉니다(예: 검정 → Чёрный, 황산칼슘 → Сульфат кальция, 가스켓 → Прокладка). 수량 단위 EA·개는 шт. 한국 회사 이름은 키릴 문자로 음역((주)·㈜는 빼고 이름만). 이미 영어인 값은 그대로 둡니다(색상 영어 단어 BLACK·clear 등은 러시아어로). 값이 빈칸이면 빈칸.',
-    tools: [{ name: 'ru', description: '러시아어 값', input_schema: { type: 'object', properties: Object.fromEntries(RU_KEYS.map(k => [k, { type: 'string' }])), required: RU_KEYS } }],
-    tool_choice: { type: 'tool', name: 'ru' },
+    system: `공장 박스 현품표(제품 라벨)의 값을 ${TR_LANGS[lang]}로 옮깁니다. 품번·모델·숫자·규격 기호(Ø, ×, *, mm)·원료 상표(LG, LUPOY, SABIC 등)·영문 약어는 그대로 둡니다. 한국어 낱말과 색상 이름만 짧은 라벨 표현으로 바꿉니다. 한국 회사 이름은 영문 표기가 알려져 있으면 그것, 아니면 로마자로((주)·㈜는 Co., Ltd. 로). 수량 단위 EA 는 영어는 EA 그대로, 베트남어는 "cái". 이미 그 언어로 맞는 값은 그대로. 빈칸은 빈칸.`,
+    tools: [{ name: 'tr', description: '옮긴 값', input_schema: { type: 'object', properties: Object.fromEntries(TR_FIELDS.map(k => [k, { type: 'string' }])), required: TR_FIELDS } }],
+    tool_choice: { type: 'tool', name: 'tr' },
     messages: [{ role: 'user', content: JSON.stringify(v) }],
   });
   const out = r.content.find(b => b.type === 'tool_use')?.input || {};
-  const res = {}; for (const k of RU_KEYS) res[k] = s(out[k], 200);
+  const res = {}; for (const k of TR_FIELDS) res[k] = s(out[k], 200);
   if (hasRedis) await redis('SET', key, JSON.stringify(res), 'EX', 2592000);
   return res;
 }
+async function translateAll(values, langs) {
+  const out = {};
+  for (const l of (Array.isArray(langs) ? langs : []).filter(l => TR_LANGS[l])) out[l] = await translateTo(l, values);
+  return out;
+}
+const RU_NOTE = '\n- 이번 사용자는 러시아어를 씁니다. why 와 notes 는 러시아어로 씁니다. (현품표 칸 값은 그대로)';
 
 // 출력 요청 정리: 화면에서 고친 값 그대로 인쇄
 function cleanJob(b) {
@@ -187,7 +195,10 @@ function cleanJob(b) {
     count: Math.max(1, Math.min(MAX_PER_JOB, parseInt(b.count, 10) || 6)),
     who: s(b.who, 30),
   };
-  if (b.ru && b.ru.values) { job.ru = { values: {} }; for (const k of RU_KEYS) job.ru.values[k] = s(b.ru.values[k], 200); }
+  // 영어·베트남어 함께는 씨프로만 (대표님 2026-12-18 "씨프로만, 나머지 업체는 필요 없음")
+  const isCpro = job.customerName === '씨프로' || /^CPRO$/i.test(job.label.title);
+  const langs = isCpro ? (Array.isArray(b.tr?.langs) ? b.tr.langs : []).filter(l => TR_LANGS[l]) : [];
+  if (langs.length) { job.tr = { langs, values: {} }; for (const l of langs) { job.tr.values[l] = {}; for (const k of TR_FIELDS) job.tr.values[l][k] = s(b.tr.values?.[l]?.[k], 200); } }
   for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) job.product[k] = s(b.product?.[k], 200);
   if (!job.label.title && !job.product.name) throw new Error('업체명이나 품명을 넣어 주세요');
   return job;
@@ -224,9 +235,9 @@ export default async function handler(req, res) {
       return res.json({ online, printer: ag?.printer || '', lastSeen: ag?.at || 0, job, recent, usedToday: Number(await redis('GET', 'print:day:' + today())) || 0, maxPerDay: MAX_PER_DAY });
     }
 
-    if (req.method === 'POST' && a === 'read') return res.json({ fields: await readPhoto(req.body?.image) });
-    if (req.method === 'POST' && a === 'find') return res.json(await findProduct(req.body?.text));
-    if (req.method === 'POST' && a === 'ru') return res.json({ values: await toRussian(req.body?.values) });
+    if (req.method === 'POST' && a === 'read') return res.json({ fields: await readPhoto(req.body?.image, req.body?.lang) });
+    if (req.method === 'POST' && a === 'find') return res.json(await findProduct(req.body?.text, req.body?.lang));
+    if (req.method === 'POST' && a === 'tr') return res.json({ values: await translateAll(req.body?.values, req.body?.langs) });
 
     if (req.method === 'POST' && a === 'job') {
       const job = cleanJob(req.body || {});

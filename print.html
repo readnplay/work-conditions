@@ -26,7 +26,8 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);borde
 .cand b{font-size:15px}.cand .c{font-size:12px;padding:1px 6px;border-radius:99px;margin-left:6px;background:#eee}
 .cand .c.높음{background:#e3f4ea;color:var(--green)}.cand .c.낮음{background:#fbeaea;color:var(--red)}
 .cand p{margin:4px 0 0;font-size:13px;color:var(--sub)}
-#ruBox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+#trBox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.trg{display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;align-items:center}.trg label{font-size:13px;color:var(--sub)}.trg b{font-size:13px}.trg input{width:100%;font:inherit;font-size:14px;padding:7px;border:1px solid var(--line);border-radius:6px}
 .how button{padding:16px 8px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .how button.sel{border-color:var(--blue);background:#eef4fd;color:var(--blue)}
 .how small{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:4px}
@@ -61,7 +62,7 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
 <style id="labelCss"></style>
 </head>
 <body>
-<header><img src="/logo.png" alt="GAON TECH"><h1>현품표 출력</h1><span id="pc" class="pill">PC 확인 중…</span></header>
+<header><img src="/logo.png" alt="GAON TECH"><h1>현품표 출력</h1><span id="pc" class="pill">PC 확인 중…</span><button id="langBtn" class="pill" style="border:1px solid var(--line);cursor:pointer;background:#fff">Русский</button></header>
 <main>
   <div id="lock" class="hidden">링크가 맞지 않습니다.<br>받은 링크를 그대로 열어 주세요.</div>
   <div id="app" class="hidden">
@@ -106,22 +107,22 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
       <label><b>수량</b></label><input id="f_qty" type="text" placeholder="예: 1,500 EA">
       <label>생산일자</label><div class="row2"><label class="chk"><input id="f_showDate" type="checkbox"> 넣기</label><input id="f_date" type="text" placeholder="예: 2026-12-18"></div>
       <label>MADE IN</label><label class="chk"><input id="f_madeIn" type="checkbox"> 옆에 MADE IN KOREA 붙이기</label>
-      <label>러시아어</label><label class="chk"><input id="f_ru" type="checkbox"> 러시아어 함께 넣기 (Русский)</label>
+      <label class="trRow hidden">함께 넣는 말</label><label class="chk trRow hidden"><input id="f_tr" type="checkbox" checked> English + Tiếng Việt (씨프로)</label>
     </div>
-    <div id="ruBox" class="hidden">
-      <p class="note" style="margin-top:0">러시아어 (자동 번역 · 고칠 수 있어요). 러시아어를 넣으면 '작게'는 글씨가 아주 작아져요. 보통·크게를 권해요.</p>
-      <div class="grid">
-        <label>업체명</label><input id="r_title" type="text">
-        <label>품명</label><input id="r_name" type="text">
-        <label>규격</label><input id="r_spec" type="text">
-        <label>원료</label><input id="r_material" type="text">
-        <label>GRADE</label><input id="r_grade" type="text">
-        <label>색상</label><input id="r_color" type="text">
-        <label>수량</label><input id="r_qty" type="text">
-        <label>생산일자</label><input id="r_date" type="text">
+    <div id="trBox" class="hidden">
+      <p class="note" style="margin-top:0">씨프로 현품표에 함께 들어가는 영어·베트남어예요 (자동 번역 · 고칠 수 있어요). 한국어와 같으면 한 번만 찍혀요.</p>
+      <div class="trg"><span></span><b>English</b><b>Tiếng Việt</b>
+        <label>업체명</label><input id="t_en_title" type="text"><input id="t_vi_title" type="text">
+        <label>품명</label><input id="t_en_name" type="text"><input id="t_vi_name" type="text">
+        <label>규격</label><input id="t_en_spec" type="text"><input id="t_vi_spec" type="text">
+        <label>원료</label><input id="t_en_material" type="text"><input id="t_vi_material" type="text">
+        <label>GRADE</label><input id="t_en_grade" type="text"><input id="t_vi_grade" type="text">
+        <label>색상</label><input id="t_en_color" type="text"><input id="t_vi_color" type="text">
+        <label>수량</label><input id="t_en_qty" type="text"><input id="t_vi_qty" type="text">
+        <label>생산일자</label><input id="t_en_date" type="text"><input id="t_vi_date" type="text">
       </div>
-      <button class="sub" id="ruBtn">한국어를 고쳤으면 다시 번역</button>
-      <div id="ruMsg" class="note"></div>
+      <button class="sub" id="trBtn">한국어를 고쳤으면 다시 번역</button>
+      <div id="trMsg" class="note"></div>
     </div>
     <div id="diff"></div>
   </section>
@@ -166,6 +167,84 @@ if (params.get('k')) localStorage.setItem('printKey', KEY);
 const api = (a, opt = {}) => fetch(`/api/print?a=${a}${opt.q || ''}`, { method: opt.body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'x-print-key': KEY }, body: opt.body ? JSON.stringify(opt.body) : undefined })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || ('오류 ' + r.status)), { status: r.status }); return j; });
 document.getElementById('labelCss').textContent = GaonLabel.LABEL_CSS;
+// ── 화면 언어: 러시아어를 쓰는 직원용 (현품표 자체는 그대로) ──
+let LANG = localStorage.getItem('printLang') === 'ru' ? 'ru' : 'ko';
+const RU = {
+  '현품표 출력': 'Печать этикеток', 'PC 확인 중…': 'Проверка ПК…', '● PC 프린터 연결됨': '● Принтер на заводе подключён', '● PC 꺼져 있음': '● ПК выключен',
+  '링크가 맞지 않습니다.': 'Неверная ссылка.', '받은 링크를 그대로 열어 주세요.': 'Откройте ссылку полностью, как её прислали.',
+  '1. 어떻게 만들까요?': '1. Как создать этикетку?', '업체·제품 고르기': 'Выбрать фирму и изделие', '제품목록에서 찾기': 'из каталога',
+  '현품표 사진으로': 'По фото этикетки', '붙어 있는 것과 똑같이': 'точно как на коробке', '직접 입력': 'Ввести вручную', '아는 만큼만 적으면 찾아 줘요': 'напишите, что знаете — найдём',
+  '업체를 고르세요': 'Выберите фирму', '품번이나 품명으로 찾기': 'Поиск по артикулу или названию',
+  '📷 현품표 사진 찍기 / 고르기': '📷 Сфотографировать / выбрать фото', '현품표 한 장이 화면에 꽉 차게, 글자가 또렷하게 찍어 주세요.': 'Снимайте одну этикетку крупно и чётко.',
+  '아는 만큼만 적어 주세요. 예) 광우 T자 1180개 / 씨프로 1043 돔커버 160개 6장 / 원일 전도성': 'Напишите, что знаете. Напр.: 광우 T자 1180 шт / 씨프로 1043 160 шт 6 этикеток',
+  '🔎 찾아서 채우기': '🔎 Найти и заполнить', '목록에 없어요 — 적은 대로 직접 채울게요': 'Нет в каталоге — заполню сам',
+  '2. 내용 확인 (고칠 수 있어요)': '2. Проверьте данные (можно исправить)',
+  '업체명': 'Фирма (업체명)', '추가 줄': 'Доп. строка', '없음': 'нет', '값': 'значение', '품목번호': 'Артикул (품목번호)', '품번': 'Артикул (품번)', '품명': 'Название (품명)',
+  '규격': 'Размер (규격)', '비우면 줄이 빠져요': 'пусто — строки не будет', '원료': 'Материал (원료)', '색상': 'Цвет (색상)', '수량': 'Количество (수량)', '예: 1,500 EA': 'напр. 1,500 EA',
+  '생산일자': 'Дата (생산일자)', '넣기': 'печатать', '예: 2026-12-18': 'напр. 2026-12-18', '옆에 MADE IN KOREA 붙이기': 'рядом крупно MADE IN KOREA',
+  '함께 넣는 말': 'Доп. языки', 'English + Tiếng Việt (씨프로)': 'English + Tiếng Việt (씨프로)',
+  '씨프로 현품표에 함께 들어가는 영어·베트남어예요 (자동 번역 · 고칠 수 있어요). 한국어와 같으면 한 번만 찍혀요.': 'Английский и вьетнамский для этикеток 씨프로 (автоперевод, можно исправить).',
+  '한국어를 고쳤으면 다시 번역': 'Перевести заново', '번역 중…': 'Перевод…', '번역했어요. 이상한 곳은 고쳐 주세요.': 'Готово. Исправьте, если что-то не так.', '번역하지 못했어요': 'Не удалось перевести',
+  '3. 크기와 장 수': '3. Размер и количество', '보통': 'Обычный', '작게': 'Мелкий', '크게': 'Крупный', '가로형': 'Широкий',
+  'A4에 6장': '6 на листе A4', 'A4에 10장': '10 на листе A4', 'A4에 4장': '4 на листе A4', '장 수': 'Сколько этикеток', '요청한 사람': 'Кто заказал', '이름 (선택)': 'имя (необязательно)',
+  '미리보기는 첫 장만 보여요.': 'Показан только первый лист.', '🖨️ 공장 PC 프린터로 출력': '🖨️ Печать на заводском принтере', '이 휴대폰에서 PDF로 저장 / 직접 인쇄': 'Сохранить PDF / печать с телефона',
+  '최근 출력': 'Последние печати', '불러오는 중…': 'Загрузка…', '누르면 같은 내용을 다시 불러와요.': 'Нажмите, чтобы повторить.', '아직 없어요.': 'Пока нет.',
+  '사진을 읽는 중이에요… (10~20초)': 'Читаю фото… (10–20 сек)', '현품표가 보이지 않아요. 다시 찍어 주세요.': 'Этикетка не видна. Сфотографируйте ещё раз.',
+  '다 읽었어요. 아래에서 확인해 주세요.': 'Готово. Проверьте ниже.', '제품목록에서 같은 제품을 찾지 못했어요. 사진 그대로 만들어요.': 'В каталоге нет такого изделия. Делаю как на фото.',
+  '사진과 제품목록이 다른 칸이 있어요. 사진 값으로 넣었어요. 맞는지 봐 주세요.': 'Фото и каталог отличаются. Взяты данные с фото — проверьте.',
+  '찾는 중이에요… (5~15초)': 'Ищу… (5–15 сек)', '맞는 것을 눌러 주세요.': 'Выберите подходящее.', '찾지 못했어요. 조금 더 적어 보거나 아래 버튼으로 직접 채워 주세요.': 'Не найдено. Напишите подробнее или заполните вручную.',
+  '빈 현품표예요. 칸을 채워 주세요.': 'Пустая этикетка. Заполните поля.', '찾는 제품이 없어요. 사진으로 만들거나 아무 제품을 골라 칸을 고쳐 주세요.': 'Ничего не найдено. Используйте фото или исправьте поля вручную.',
+  '보내는 중…': 'Отправка…', '프린터로 보내는 중…': 'Отправка на принтер…', '공장 PC가 받는 중…': 'Заводской ПК принимает…',
+  '공장 PC가 꺼져 있거나 출력 프로그램이 멈춰 있어요.': 'Заводской ПК выключен или программа печати остановлена.', ' 요청은 저장돼 있어서 PC가 켜지면 인쇄돼요.': ' Заказ сохранён и напечатается, когда ПК включится.',
+  '(3분이 지나 확인을 멈췄어요. 최근 출력에서 확인할 수 있어요.)': '(Прошло 3 мин. Проверьте в «Последние печати».)',
+  '업체명이나 품명을 넣어 주세요': 'Укажите фирму или название', '수량이 비어 있어요. 그대로 출력할까요?': 'Количество не указано. Всё равно печатать?', '사진을 열 수 없어요': 'Не удалось открыть фото',
+  '높음': 'высокая', '보통 ': 'средняя', '낮음': 'низкая', ' (PM 자료)': ' (данные PM)', '제품목록의 ': 'Совпадает с каталогом: ', '와 같은 제품이에요.': '',
+  ' — 제품목록에 없고 PM 자료에서 찾았어요. 칸을 한 번 더 봐 주세요.': ' — нет в каталоге, найдено в данных PM. Проверьте поля.',
+};
+const RU_RE = [
+  [/^A4 (\d+)장에 현품표 (\d+)장 \(한 장에 (\d+)개\)$/, 'Листов A4: $1, этикеток: $2 ($3 на листе)'],
+  [/^✓ 인쇄했어요 \((.*)\)\. 프린터에서 가져가세요\.$/, '✓ Напечатано ($1). Заберите из принтера.'],
+  [/^오늘 (\d+)장 \/ 하루 (\d+)장까지$/, 'Сегодня $1 / не более $2 в день'],
+  [/^(읽지 못했어요|불러오지 못했어요|인쇄하지 못했어요): /, m => ({ '읽지 못했어요': 'Не удалось прочитать', '불러오지 못했어요': 'Не удалось загрузить', '인쇄하지 못했어요': 'Не удалось напечатать' }[m.slice(0, -2)] + ': ')],
+  [/^찾은 근거: /, 'Основание: '], [/^확인할 점: /, 'Проверьте: '], [/^표에 없는 칸\(인쇄 안 됨\): /, 'Поля не из шаблона (не печатаются): '],
+  [/^(업체명|품목번호|품명|규격|원료|GRADE|색상|수량): 사진 "(.*)" \/ 제품목록 "(.*)"$/, '$1: фото «$2» / каталог «$3»'],
+  [/(\d+)장 (보통|작게|크게|가로형)/g, (m, n, z) => `${n} шт. ${{ 보통: 'обычн.', 작게: 'мелк.', 크게: 'крупн.', 가로형: 'шир.' }[z]}`],
+  [/ · 박스당 /g, ' · в коробке '], [/ \(PM 자료\)$/, ' (данные PM)'],
+  [/ — 제품목록에 없고 PM 자료에서 찾았어요\. 칸을 한 번 더 봐 주세요\./, ' — нет в каталоге, найдено в данных PM. Проверьте поля.'],
+];
+const T = x => (LANG === 'ru' ? (RU[x] ?? x) : x);
+const KO = new WeakMap();
+function trText(o) {
+  if (LANG !== 'ru') return o;
+  const t = o.trim();
+  if (t && RU[t] !== undefined) return o.replace(t, RU[t]);
+  if (RU[o] !== undefined) return RU[o];
+  let r = o; for (const [re, to] of RU_RE) r = r.replace(re, to);
+  return r;
+}
+let applying = false;
+const skip = n => !!(n.parentElement && n.parentElement.closest('#preview,#printArea,script,style'));
+function applyLang(root = document.body) {
+  applying = true;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (skip(n) || !/[가-힣]/.test(KO.get(n) ?? n.nodeValue)) continue;
+    if (!KO.has(n)) KO.set(n, n.nodeValue);
+    const v = trText(KO.get(n)); if (n.nodeValue !== v) n.nodeValue = v;
+  }
+  root.querySelectorAll && root.querySelectorAll('[placeholder]').forEach(el => {
+    if (!el.dataset.ko) el.dataset.ko = el.placeholder;
+    el.placeholder = trText(el.dataset.ko);
+  });
+  document.documentElement.lang = LANG;
+  document.title = LANG === 'ru' ? 'GAON TECH — печать этикеток' : '가온텍 현품표 출력';
+  $('#langBtn').textContent = LANG === 'ru' ? '한국어' : 'Русский';
+  applying = false;
+}
+new MutationObserver(ms => { if (applying || LANG !== 'ru') return; for (const m of ms) for (const n of m.addedNodes) applyLang(n.nodeType === 3 ? n.parentElement || document.body : n); })
+  .observe(document.body, { childList: true, subtree: true });
+$('#langBtn').onclick = () => { LANG = LANG === 'ru' ? 'ko' : 'ru'; localStorage.setItem('printLang', LANG); applyLang(); };
+
 
 let CAT = { customers: [] }, cur = null; // cur = 고른 거래처
 const F = ['title', 'extraValue', 'code', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'];
@@ -186,17 +265,19 @@ function current() {
     size: document.querySelector('input[name=size]:checked').value,
     count: parseInt($('#count').value, 10) || 1,
     who: $('#who').value.trim(),
-    ...($('#f_ru').checked ? { ru: { values: Object.fromEntries(RU.map(k => [k, $('#r_' + k).value.trim()])) } } : {}),
+    ...(isCpro() && $('#f_tr').checked ? { tr: { langs: LANGS, values: Object.fromEntries(LANGS.map(l => [l, Object.fromEntries(TRF.map(k => [k, $(`#t_${l}_${k}`).value.trim()]))])) } } : {}),
   };
 }
-const RU = ['title', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'];
+const TRF = ['title', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'], LANGS = ['en', 'vi'];
+// 영어·베트남어 함께는 씨프로만 (대표님 2026-12-18)
+function isCpro() { return cur?.name === '씨프로' || /^CPRO$/i.test($('#f_title').value.trim()); }
 const sizeOpt = size => ({ small: size === '작게', big: size === '크게', wide: size === '가로형' });
 function perPage(size, made) { return made ? { 보통: 3, 작게: 5, 크게: 2, 가로형: 4 }[size] : { 보통: 6, 작게: 10, 크게: 4, 가로형: 4 }[size]; }
 function render(job, count, logo = '/logo.png') {
   const c = { name: job.customerName, label: job.label };
   // label.js 는 원료를 p.lmaterial ?? p.material 로 찍음 → 화면 값 그대로 쓰도록 lcode/lname/lmaterial 을 같은 값으로
   const p = { ...job.product, lcode: job.product.code, lname: job.product.name, lmaterial: job.product.material };
-  return GaonLabel.labelPagesHTML(c, p, { qty: job.qty, date: job.date, count, ...sizeOpt(job.size), ru: job.ru }, logo);
+  return GaonLabel.labelPagesHTML(c, p, { qty: job.qty, date: job.date, count, ...sizeOpt(job.size), tr: job.tr }, logo);
 }
 function refresh() {
   const job = current();
@@ -208,13 +289,13 @@ function refresh() {
   box.innerHTML = `<div style="transform:scale(${sc});transform-origin:0 0;width:794px">${render(job, Math.min(job.count, pp))}</div>`;
 }
 function setCountDefault() { const job = current(); $('#count').value = perPage(job.size, job.label.madeIn); }
-function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); }
+function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); setTimeout(updateTr, 0); }
 
 // ── 제품목록에서 고르기 ──
 function fillFromCatalog(c, p) {
   cur = c;
   const L = c.label || {};
-  $('#f_title').value = L.title || c.name;
+  $('#f_title').value = L.title || c.name; $('#f_tr').checked = true; trFor = '';
   $('#f_extra').value = L.extra || '';
   $('#f_extraValue').value = L.extra === 'UL Number' ? (p.ul || L.extraValue || '') : L.extra === 'MODEL' ? (p.model || L.extraValue || '') : '';
   setCodeLabel(L.codeLabel || '품목번호');
@@ -261,13 +342,13 @@ $('#findBtn').onclick = async () => {
   msg.innerHTML = '<p>찾는 중이에요… (5~15초)</p>';
   $('#findBtn').disabled = true;
   try {
-    FOUND = await api('find', { body: { text } });
+    FOUND = await api('find', { body: { text, lang: LANG } });
     const rank = { 높음: 0, 보통: 1, 낮음: 2 };
     FOUND.matches = (FOUND.matches || []).sort((a, b) => (rank[a.confidence] ?? 3) - (rank[b.confidence] ?? 3));
     if (!/\d+\s*장/.test(text)) delete FOUND.count; // 장 수는 글에 'N장'이 있을 때만
     const ms = FOUND.matches;
     msg.innerHTML = (ms.length ? '<p class="note">맞는 것을 눌러 주세요.</p>' : '<p class="err">찾지 못했어요. 조금 더 적어 보거나 아래 버튼으로 직접 채워 주세요.</p>')
-      + ms.map((m, i) => `<div class="cand" data-i="${i}"><b>${esc(m.name || m.code)}</b><span class="c ${esc(m.confidence)}">${esc(m.confidence)}</span><br>${esc(m.customer)} · ${esc(m.code)}${m.pack ? ' · 박스당 ' + esc(m.pack) : ''}<p>${esc(m.why)}${m.source === 'pm' ? ' (PM 자료)' : ''}</p></div>`).join('')
+      + ms.map((m, i) => `<div class="cand" data-i="${i}"><b>${esc(m.name || m.code)}</b><span class="c ${esc(m.confidence)}">${esc(LANG === 'ru' ? ({ 높음: 'высокая', 보통: 'средняя', 낮음: 'низкая' }[m.confidence] || m.confidence) : m.confidence)}</span><br>${esc(m.customer)} · ${esc(m.code)}${m.pack ? ' · 박스당 ' + esc(m.pack) : ''}<p>${esc(m.why)}${m.source === 'pm' ? ' (PM 자료)' : ''}</p></div>`).join('')
       + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
   } catch (e) { msg.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   $('#findBtn').disabled = false;
@@ -301,20 +382,31 @@ $('#blankBtn').onclick = () => {
   show(); $('#formSec').scrollIntoView({ behavior: 'smooth' });
 };
 
-// ── 러시아어 ──
-async function translate() {
-  const v = id => $('#f_' + id).value.trim();
-  $('#ruMsg').textContent = '번역 중…';
+// ── 씨프로: 영어·베트남어 함께 ──
+let trFor = '';
+async function translate(force) {
+  if (!isCpro() || !$('#f_tr').checked) return;
+  const values = Object.fromEntries(TRF.map(k => [k, $('#f_' + k).value.trim()]));
+  const sig = JSON.stringify(values);
+  if (!force && sig === trFor) return;
+  trFor = sig;
+  $('#trMsg').textContent = T('번역 중…');
   try {
-    const { values } = await api('ru', { body: { values: Object.fromEntries(RU.map(k => [k, v(k)])) } });
-    for (const k of RU) $('#r_' + k).value = values[k] || '';
-    $('#ruMsg').textContent = '번역했어요. 이상한 곳은 고쳐 주세요.';
-  } catch (e) { $('#ruMsg').textContent = '번역하지 못했어요: ' + e.message; }
+    const r = await api('tr', { body: { values, langs: LANGS } });
+    for (const l of LANGS) for (const k of TRF) $(`#t_${l}_${k}`).value = r.values?.[l]?.[k] || '';
+    $('#trMsg').textContent = T('번역했어요. 이상한 곳은 고쳐 주세요.');
+  } catch (e) { $('#trMsg').textContent = T('번역하지 못했어요') + ': ' + e.message; trFor = ''; }
   refresh();
 }
-$('#f_ru').addEventListener('change', () => { $('#ruBox').classList.toggle('hidden', !$('#f_ru').checked); if ($('#f_ru').checked) translate(); else refresh(); });
-$('#ruBtn').onclick = translate;
-document.querySelectorAll('#ruBox input').forEach(el => el.addEventListener('input', refresh));
+function updateTr() {
+  const on = isCpro();
+  document.querySelectorAll('.trRow').forEach(el => el.classList.toggle('hidden', !on));
+  $('#trBox').classList.toggle('hidden', !(on && $('#f_tr').checked));
+  if (on && $('#f_tr').checked) translate(false);
+}
+$('#f_tr').addEventListener('change', updateTr);
+$('#trBtn').onclick = () => translate(true);
+document.querySelectorAll('#trBox input').forEach(el => el.addEventListener('input', refresh));
 $('#photoBtn').onclick = () => $('#photo').click();
 function shrink(file, max = 1800) {
   return new Promise((ok, no) => {
@@ -342,7 +434,7 @@ $('#photo').onchange = async () => {
   try {
     const image = await shrink(file);
     msg.innerHTML = `<img src="${image}" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:6px"><p>사진을 읽는 중이에요… (10~20초)</p>`;
-    const { fields: f } = await api('read', { body: { image } });
+    const { fields: f } = await api('read', { body: { image, lang: LANG } });
     if (!f.is_label) { msg.innerHTML += '<p class="err">현품표가 보이지 않아요. 다시 찍어 주세요.</p>'; return; }
     const m = findInCatalog(f);
     if (m) fillFromCatalog(m.c, m.p); else { cur = null; for (const k of ['f_spec', 'f_material', 'f_grade', 'f_color', 'f_date']) $('#' + k).value = ''; }
@@ -368,14 +460,14 @@ $('#photo').onchange = async () => {
 };
 
 // ── 출력 ──
-document.querySelectorAll('#formSec input,#formSec select').forEach(el => el.addEventListener('input', () => { if (el.id === 'f_madeIn') setCountDefault(); refresh(); }));
+document.querySelectorAll('#formSec input,#formSec select').forEach(el => el.addEventListener('input', () => { if (el.id === 'f_madeIn') setCountDefault(); if (el.id === 'f_title') updateTr(); refresh(); }));
 document.querySelectorAll('input[name=size]').forEach(el => el.addEventListener('change', () => { setCountDefault(); refresh(); }));
 $('#count').oninput = () => { const n = parseInt($('#count').value, 10); if (n > 60) $('#count').value = 60; refresh(); };
 let polling = 0;
 $('#go').onclick = async () => {
   const job = current();
-  if (!job.label.title && !job.product.name) return alert('업체명이나 품명을 넣어 주세요');
-  if (!job.qty && !confirm('수량이 비어 있어요. 그대로 출력할까요?')) return;
+  if (!job.label.title && !job.product.name) return alert(T('업체명이나 품명을 넣어 주세요'));
+  if (!job.qty && !confirm(T('수량이 비어 있어요. 그대로 출력할까요?'))) return;
   $('#go').disabled = true;
   const msg = $('#jobMsg');
   msg.innerHTML = '보내는 중…';
@@ -404,7 +496,7 @@ async function loadRecent() {
     setPc(st);
     $('#today').textContent = `오늘 ${st.usedToday}장 / 하루 ${st.maxPerDay}장까지`;
     RECENT = st.recent || [];
-    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.count}장 ${esc(j.size)}${j.ru ? ' · 러시아어' : ''}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
+    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.count}장 ${esc(j.size)}${j.tr ? ' · EN/VI' : ''}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
   } catch (e) { if (e.status === 401) lock(); }
 }
 $('#recent').onclick = e => {
@@ -415,8 +507,9 @@ $('#recent').onclick = e => {
   for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) $('#f_' + k).value = j.product[k] || '';
   $('#f_qty').value = j.qty; $('#f_date').value = j.date || ''; $('#f_showDate').checked = !!j.label.showDate; $('#f_madeIn').checked = !!j.label.madeIn;
   document.querySelector(`input[name=size][value="${j.size}"]`).checked = true;
-  $('#f_ru').checked = !!j.ru; $('#ruBox').classList.toggle('hidden', !j.ru);
-  for (const k of RU) $('#r_' + k).value = j.ru?.values?.[k] || '';
+  $('#f_tr').checked = !!j.tr || !isCpro();
+  for (const l of LANGS) for (const k of TRF) $(`#t_${l}_${k}`).value = j.tr?.values?.[l]?.[k] || '';
+  trFor = j.tr ? JSON.stringify(Object.fromEntries(TRF.map(k => [k, $('#f_' + k).value.trim()]))) : '';
   $('#diff').innerHTML = ''; show(); $('#count').value = j.count; refresh();
   $('#formSec').scrollIntoView({ behavior: 'smooth' });
 };
@@ -426,11 +519,12 @@ function setPc(st) {
   pc.textContent = st.online ? '● PC 프린터 연결됨' : '● PC 꺼져 있음';
   pc.title = st.printer || '';
 }
-function lock() { $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#pc').classList.add('hidden'); }
+function lock() { applyLang(); $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#pc').classList.add('hidden'); }
 (async () => {
   try {
     CAT = await api('catalog');
     $('#app').classList.remove('hidden');
+    applyLang();
     for (const c of CAT.customers) $('#cust').add(new Option(`${c.name} (${c.products.length})`, c.name));
     loadRecent();
     setInterval(() => api('status').then(setPc).catch(() => {}), 30000);

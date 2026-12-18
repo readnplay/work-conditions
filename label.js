@@ -42,27 +42,43 @@
 .wd .gl-label td.gl-v.big{font-size:34pt;font-weight:900;line-height:1}
 .wd .gl-label td.gl-v.q{font-size:38pt;font-weight:900;line-height:1}.wd .gl-label td.gl-v.s{font-size:12pt}.wd .gl-label td.gl-v.xs{font-size:9pt}
 
-.gl-ru{display:block;font-size:.74em;font-weight:600;line-height:1.05;letter-spacing:0;margin-top:.3mm}
-.gl-head span .gl-ru{font-size:.5em;letter-spacing:1mm;font-weight:700}
-.gl-made .gl-ru{font-size:.36em;font-weight:800;margin-top:2mm;font-family:Arial,sans-serif}
-.gl-label.ru td.gl-k{font-size:9pt;line-height:1.05}.gl-label.ru td.gl-v{font-size:10pt;line-height:1.05}
-.sm .gl-label.ru td{line-height:1}.sm .gl-label.ru td.gl-k{font-size:5.6pt}.sm .gl-label.ru td.gl-v{font-size:6.2pt}.sm .gl-label.ru td.gl-v.s{font-size:5.6pt}.sm .gl-label.ru td.gl-v.xs{font-size:5pt}
-.sm .gl-label.ru .gl-ru{font-size:.85em;margin-top:0}.sm .gl-label.ru .gl-head span{font-size:10pt}
+.gl-tr{display:block;font-size:.74em;font-weight:600;line-height:1.05;letter-spacing:0;margin-top:.2mm}
+.gl-head span .gl-tr{font-size:.4em;letter-spacing:.5mm;font-weight:700;margin-top:.5mm}
+.gl-label.ml td{line-height:1.05}.gl-label.ml td.gl-k{font-size:8.5pt}.gl-label.ml td.gl-v{font-size:10pt}
+.gl-label.ml2 td.gl-k{font-size:8pt}.gl-label.ml2 td.gl-k .gl-tr{font-size:.78em;margin-top:0}.gl-label.ml2 .gl-head span .gl-tr{font-size:.34em;letter-spacing:.2mm}
+.sm .gl-label.ml td{line-height:1}.sm .gl-label.ml td.gl-k{font-size:5.6pt}.sm .gl-label.ml td.gl-v{font-size:6.2pt}.sm .gl-label.ml td.gl-v.s{font-size:5.6pt}.sm .gl-label.ml td.gl-v.xs{font-size:5pt}
+.sm .gl-label.ml .gl-tr{font-size:.85em;margin-top:0}.sm .gl-label.ml .gl-head span{font-size:10pt}.sm .gl-label.ml2 td.gl-k{font-size:5.4pt}.sm .gl-label.ml2 td.gl-k .gl-tr{font-size:.8em}
+.lg .gl-label.ml td.gl-k{font-size:12pt}.lg .gl-label.ml td.gl-v{font-size:15pt}.lg .gl-label.ml td.gl-v.q{font-size:20pt}.lg .gl-label.ml2 td.gl-k{font-size:11pt}
+.gl-label.ml .gl-head span .gl-tr,.gl-label.ml td.gl-k .gl-tr{white-space:nowrap}.gl-label.ml2 .gl-head span .gl-tr{font-size:6.5pt}
+.sm .gl-label.ml2 .gl-head span .gl-tr{font-size:5pt;letter-spacing:.1mm}.lg .gl-label.ml2 .gl-head span .gl-tr{font-size:9pt}
+.wd .gl-label.ml2 td.gl-k .gl-tr{font-size:5pt}.lg .gl-label.ml2 td.gl-k .gl-tr{font-size:6.6pt}.wd .gl-label.ml2 .gl-head span .gl-tr{font-size:7pt}
 .wd .gl-row.made{grid-template-columns:2.6fr 1fr}.wd .gl-made{font-size:24pt}
-.wd .gl-label.ru .gl-head{padding:.5mm 3mm}.wd .gl-label.ru .gl-head img{height:8mm}.wd .gl-label.ru .gl-head span{font-size:15pt}
-.wd .gl-label.ru td{line-height:1}.wd .gl-label.ru .gl-ru{font-size:.62em;margin-top:.2mm}
-.wd .gl-label.ru td.gl-k{font-size:8.5pt}.wd .gl-label.ru td.gl-v{font-size:10.5pt}.wd .gl-label.ru td.gl-v.s{font-size:9pt}.wd .gl-label.ru td.gl-v.xs{font-size:7.5pt}
-.wd .gl-label.ru td.gl-v.big{font-size:14pt}.wd .gl-label.ru td.gl-v.q{font-size:16pt}.wd .gl-label.ru .gl-head span .gl-ru{font-size:.45em}
-.lg .gl-label.ru td.gl-k{font-size:12pt}.lg .gl-label.ru td.gl-v{font-size:15pt}.lg .gl-label.ru td.gl-v.q{font-size:20pt}
+.wd .gl-label.ml .gl-head{padding:.5mm 3mm}.wd .gl-label.ml .gl-head img{height:8mm}.wd .gl-label.ml .gl-head span{font-size:15pt}
+.wd .gl-label.ml td{line-height:1}.wd .gl-label.ml .gl-tr{font-size:.62em;margin-top:.2mm}
+.wd .gl-label.ml td.gl-k{font-size:8.5pt}.wd .gl-label.ml td.gl-v{font-size:10.5pt}.wd .gl-label.ml td.gl-v.s{font-size:9pt}.wd .gl-label.ml td.gl-v.xs{font-size:7.5pt}
+.wd .gl-label.ml td.gl-v.big{font-size:14pt}.wd .gl-label.ml td.gl-v.q{font-size:15pt}.wd .gl-label.ml2 td.gl-k{font-size:8pt}.wd .gl-label.ml2 .gl-head span .gl-tr{font-size:.42em}
 @media print{@page{size:A4 portrait;margin:0}}`;
 
-  // 러시아어 함께(opt.ru = {values:{title,name,spec,material,grade,color,qty,date}}). 칸 이름은 고정 번역, 값은 화면에서 번역·수정한 것
-  const RU_KEYS = { '업체명': 'Компания', 'MODEL': 'Модель', '품목번호': 'Артикул', 'CODE': 'Код', '품번': 'Артикул', '품명': 'Наименование', '규격': 'Размер', '원료': 'Материал', 'GRADE': 'Марка', '색상': 'Цвет', '수량': 'Количество', '생산일자': 'Дата произв.' };
-  const RU_VKEY = { '업체명': 'title', '품명': 'name', '규격': 'spec', '원료': 'material', 'GRADE': 'grade', '색상': 'color', '수량': 'qty', '생산일자': 'date' };
-  const same = (a, b) => String(a).replace(/\s+/g, '').toUpperCase() === String(b).replace(/\s+/g, '').toUpperCase();
-  const kCell = (k, ru) => esc(k) + (ru && RU_KEYS[k] ? `<span class="gl-ru">${esc(RU_KEYS[k])}</span>` : '');
-  const vCell = (k, v, ru) => { const t = ru && ru.values && ru.values[RU_VKEY[k]]; return esc(v) + (t && !same(t, v) ? `<span class="gl-ru">${esc(t)}</span>` : ''); };
-  const headTitle = ru => '현품표' + (ru ? '<span class="gl-ru">ЭТИКЕТКА</span>' : '');
+  // 여러 언어 함께(opt.tr = {langs:['en','vi'], values:{en:{title,name,...}, vi:{...}}}). 칸 이름은 고정 번역, 값은 화면에서 번역·수정한 것
+  // 한국어가 먼저, 그 아래 작은 글씨로 영어·베트남어. 값이 한국어와 같으면(품번·영문 이름 등) 다시 쓰지 않음
+  const TR_KEYS = {
+    en: { '업체명': 'Company', 'MODEL': 'Model', '품목번호': 'Part No.', 'CODE': 'Code', '품번': 'Part No.', '품명': 'Part Name', '규격': 'Spec.', '원료': 'Material', '색상': 'Color', '수량': "Q'ty", '생산일자': 'Mfg. Date' },
+    vi: { '업체명': 'Công ty', 'UL Number': 'Số UL', 'MODEL': 'Mẫu', '품목번호': 'Mã hàng', 'CODE': 'Mã hàng', '품번': 'Mã hàng', '품명': 'Tên hàng', '규격': 'Quy cách', '원료': 'Nguyên liệu', 'GRADE': 'Cấp hạt', '색상': 'Màu', '수량': 'Số lượng', '생산일자': 'Ngày SX' },
+  };
+  const TR_TITLE = { en: 'PRODUCT LABEL', vi: 'NHÃN SẢN PHẨM' };
+  const TR_VKEY = { '업체명': 'title', '품명': 'name', '규격': 'spec', '원료': 'material', 'GRADE': 'grade', '색상': 'color', '수량': 'qty', '생산일자': 'date' };
+  const norm = x => String(x ?? '').replace(/\s+/g, '').toUpperCase();
+  const trLangs = tr => (tr && Array.isArray(tr.langs) ? tr.langs.filter(l => TR_KEYS[l]) : []);
+  // 다른 말은 한 줄에 " / " 로 묶어 칸 높이를 두 줄로 유지 (예: 투명 ↵ Clear / Trong suốt)
+  const oneLine = (base, list) => {
+    const seen = new Set([norm(base)]), out = [];
+    for (const t of list) { if (!t || seen.has(norm(t))) continue; seen.add(norm(t)); out.push(t); }
+    return esc(base) + (out.length ? `<span class="gl-tr">${out.map(esc).join(' / ')}</span>` : '');
+  };
+  const kCell = (k, tr) => oneLine(k, trLangs(tr).map(l => TR_KEYS[l][k]));
+  const vCell = (k, v, tr) => oneLine(v, trLangs(tr).map(l => tr.values && tr.values[l] && tr.values[l][TR_VKEY[k]]));
+  const headTitle = tr => '현품표' + (trLangs(tr).length ? `<span class="gl-tr">${trLangs(tr).map(l => TR_TITLE[l]).join(' / ')}</span>` : '');
+  const mlClass = tr => { const n = trLangs(tr).length; return n ? ' ml' + (n > 1 ? ' ml2' : '') : ''; };
 
   // 거래처(c)·제품(p)·출력 옵션(opt: qty, date) → 현품표 칸 목록
   function labelRows(c, p, opt = {}) {
@@ -93,9 +109,9 @@
       else if (pend) { lines.push([pend, r]); pend = null; } else pend = r;
     }
     if (pend) lines.push([pend]);
-    const ru = opt.ru;
-    const cell = ([k, v], full) => `<td class="gl-k">${kCell(k, ru)}</td><td class="gl-v${k === '수량' ? ' q' : k === '품명' ? ' big' : sz(v)}"${full ? ' colspan="3"' : ''}>${vCell(k, v, ru)}</td>`;
-    return `<div class="gl-label${ru ? ' ru' : ''}"><div class="gl-head">${logo ? `<img src="${esc(logo)}" alt="GAON TECH">` : ''}<span>${headTitle(ru)}</span></div><table>
+    const tr = opt.tr;
+    const cell = ([k, v], full) => `<td class="gl-k">${kCell(k, tr)}</td><td class="gl-v${k === '수량' ? ' q' : k === '품명' ? ' big' : sz(v)}"${full ? ' colspan="3"' : ''}>${vCell(k, v, tr)}</td>`;
+    return `<div class="gl-label${mlClass(tr)}"><div class="gl-head">${logo ? `<img src="${esc(logo)}" alt="GAON TECH">` : ''}<span>${headTitle(tr)}</span></div><table>
       ${lines.map(l => `<tr>${l.length === 2 ? cell(l[0]) + cell(l[1]) : cell(l[0], true)}</tr>`).join('')}
       </table></div>`;
   }
@@ -105,9 +121,9 @@
     const sz = v => (String(v).length > 34 ? ' xs' : String(v).length > 19 ? ' s' : '');
     const rows = labelRows(c, p, opt);
     const h = (opt.big ? Math.min(14, 104 / rows.length) : opt.small ? Math.min(5, 38 / rows.length) : Math.min(8.6, 68 / rows.length)).toFixed(2); // 줄이 많아도 한 칸 안에 들어가게
-    const ru = opt.ru;
-    return `<div class="gl-label${ru ? ' ru' : ''}"><div class="gl-head">${logo ? `<img src="${esc(logo)}" alt="GAON TECH">` : ''}<span>${headTitle(ru)}</span></div><table>
-      ${rows.map(([k, v]) => `<tr><td class="gl-k" style="height:${h}mm">${kCell(k, ru)}</td><td class="gl-v${k === '수량' ? ' q' : sz(v)}" style="height:${h}mm">${vCell(k, v, ru)}</td></tr>`).join('')}
+    const tr = opt.tr;
+    return `<div class="gl-label${mlClass(tr)}"><div class="gl-head">${logo ? `<img src="${esc(logo)}" alt="GAON TECH">` : ''}<span>${headTitle(tr)}</span></div><table>
+      ${rows.map(([k, v]) => `<tr><td class="gl-k" style="height:${h}mm">${kCell(k, tr)}</td><td class="gl-v${k === '수량' ? ' q' : sz(v)}" style="height:${h}mm">${vCell(k, v, tr)}</td></tr>`).join('')}
       </table></div>`;
   }
 
@@ -117,7 +133,7 @@
     const per = opt.wide ? 4 : opt.big ? 2 : opt.small ? 5 : 3; // 한 장의 줄 수
     const n = Math.max(1, Math.min(300, parseInt(opt.count, 10) || (made ? per : per * 2)));
     const rowsHtml = [];
-    if (made) for (let i = 0; i < n; i++) rowsHtml.push(`<div class="gl-row made">${oneLabel(c, p, opt, logo)}<div class="gl-made"><div>MADE IN<br>KOREA${opt.ru ? '<span class="gl-ru">СДЕЛАНО В КОРЕЕ</span>' : ''}</div></div></div>`);
+    if (made) for (let i = 0; i < n; i++) rowsHtml.push(`<div class="gl-row made">${oneLabel(c, p, opt, logo)}<div class="gl-made">MADE IN<br>KOREA</div></div>`);
     else if (opt.wide) for (let i = 0; i < n; i++) rowsHtml.push(`<div class="gl-row">${oneLabel(c, p, opt, logo)}</div>`);
     else for (let i = 0; i < n; i += 2) rowsHtml.push(`<div class="gl-row">${oneLabel(c, p, opt, logo)}${i + 1 < n ? oneLabel(c, p, opt, logo) : '<div class="gl-empty"></div>'}</div>`);
     const pages = [];
