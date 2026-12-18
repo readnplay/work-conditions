@@ -6,6 +6,7 @@ param(
   [string]$Printer = '',
   [string]$ToFile = '',
   [int]$Copies = 1,
+  [int]$Repeat = 1,   # 쪽 묶음을 N번 반복해서 보냄 (A4 100장 = 1쪽 PDF × 100)
   [int]$Dpi = 300
 )
 $ErrorActionPreference = 'Stop'
@@ -62,7 +63,7 @@ $pd.PrintController = New-Object System.Drawing.Printing.StandardPrintController
 $script:idx = 0
 $pd.add_PrintPage({
   param($s, $e)
-  $img = $images[$script:idx]
+  $img = $images[$script:idx % $images.Count]
   $g = $e.Graphics
   $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
   # 그래픽 원점은 인쇄 가능 영역 왼쪽 위 → 종이 왼쪽 위로 옮겨 PDF와 같은 자리에 찍음
@@ -70,8 +71,8 @@ $pd.add_PrintPage({
   $b = $e.PageSettings.Bounds  # 1/100 inch, 종이 전체
   $g.DrawImage($img, 0, 0, $b.Width, $b.Height)
   $script:idx++
-  $e.HasMorePages = ($script:idx -lt $images.Count)
+  $e.HasMorePages = ($script:idx -lt $images.Count * [math]::Max(1, $Repeat))
 })
 $pd.Print()
 foreach ($im in $images) { $im.Dispose() }
-Write-Output ("OK pages={0} printer={1}" -f $images.Count, $pd.PrinterSettings.PrinterName)
+Write-Output ("OK pages={0} printer={1}" -f $script:idx, $pd.PrinterSettings.PrinterName)

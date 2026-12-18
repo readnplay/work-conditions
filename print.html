@@ -44,12 +44,15 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
 .sizes label{border:2px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font-size:14px;cursor:pointer}
 .sizes input{display:none}.sizes label:has(input:checked){border-color:var(--blue);background:#eef4fd;color:var(--blue);font-weight:700}
 .sizes small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.qbtn{display:flex;gap:6px;margin-top:6px}.qbtn button{flex:1;padding:8px 0;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer}
 #preview{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;margin-top:6px}
 .go{width:100%;padding:16px;font-size:18px;font-weight:800;color:#fff;background:var(--blue);border:0;border-radius:10px;cursor:pointer}
 .go:disabled{background:#9db3d6}
 .sub{width:100%;margin-top:8px;padding:12px;font-size:15px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 #jobMsg{margin-top:10px;font-size:15px;min-height:1.4em}
 .ok{color:var(--green);font-weight:700}.err{color:var(--red);font-weight:700}
+.help{margin-top:12px;background:#f6f7f9;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}.help ol{margin:6px 0 6px 18px;padding:0}.help li{margin:3px 0}.help span{font-size:13px;color:var(--sub)}
+.help.alert{background:#fff0f0;border:2px solid var(--red)}
 .note{font-size:13px;color:var(--sub);margin:6px 0 0}
 .warn{background:#fff7e0;border:1px solid #f1d58a;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
 .recent div{padding:8px 0;border-bottom:1px solid #eef0f4;font-size:14px;cursor:pointer}
@@ -136,7 +139,7 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
       <label><input type="radio" name="size" value="가로형">가로형<small>A4에 4장</small></label>
     </div>
     <div class="grid" style="margin-top:10px">
-      <label>장 수</label><input id="count" type="number" min="1" max="60" inputmode="numeric">
+      <label>A4 몇 장</label><div><input id="sheets" type="number" min="1" max="200" value="1" inputmode="numeric" style="width:100%"><div class="qbtn"><button type="button" data-s="1">1장</button><button type="button" data-s="10">10장</button><button type="button" data-s="50">50장</button><button type="button" data-s="100">100장</button></div></div>
       <label>요청한 사람</label><input id="who" type="text" placeholder="이름 (선택)">
     </div>
     <p class="note" id="pages"></p>
@@ -148,6 +151,16 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
     <button class="go" id="go">🖨️ 공장 PC 프린터로 출력</button>
     <div id="jobMsg"></div>
     <button class="sub" id="pdf">이 휴대폰에서 PDF로 저장 / 직접 인쇄</button>
+    <div class="help" id="help">
+      <b>🖨️ 프린터가 안 될 때 (공지)</b>
+      <ol>
+        <li>용지가 걸렸으면 걸린 종이를 빼고, 용지가 없으면 넣어 주세요.</li>
+        <li>그래도 안 되면 프린터 뒤에 꽂힌 코드를 뺐다가 다시 끼워 주세요.</li>
+        <li>전원 버튼을 한 번만 살짝 눌러 주세요.</li>
+        <li>그래도 안 되면 프린터 전원을 껐다 켜서 재부팅해 주세요.</li>
+      </ol>
+      <span>고친 뒤에도 안 나오면 아래 '최근 출력'에서 눌러 다시 출력해 주세요.</span>
+    </div>
   </section>
 
   <section>
@@ -185,7 +198,7 @@ const RU = {
   '함께 넣는 말': 'Доп. языки', 'English + Tiếng Việt (씨프로)': 'English + Tiếng Việt (씨프로)',
   '씨프로 현품표에 함께 들어가는 영어·베트남어예요 (자동 번역 · 고칠 수 있어요). 한국어와 같으면 한 번만 찍혀요.': 'Английский и вьетнамский для этикеток 씨프로 (автоперевод, можно исправить).',
   '한국어를 고쳤으면 다시 번역': 'Перевести заново', '번역 중…': 'Перевод…', '번역했어요. 이상한 곳은 고쳐 주세요.': 'Готово. Исправьте, если что-то не так.', '번역하지 못했어요': 'Не удалось перевести',
-  '3. 크기와 장 수': '3. Размер и количество', '보통': 'Обычный', '작게': 'Мелкий', '크게': 'Крупный', '가로형': 'Широкий',
+  '3. 크기와 장 수': '3. Размер и количество', 'A4 몇 장': 'Листов A4', '1장': '1 лист', '10장': '10 листов', '50장': '50 листов', '100장': '100 листов', 'A4 용지를 많이 써요. 출력할까요?': 'Будет много листов A4. Печатать?', '보통': 'Обычный', '작게': 'Мелкий', '크게': 'Крупный', '가로형': 'Широкий',
   'A4에 6장': '6 на листе A4', 'A4에 10장': '10 на листе A4', 'A4에 4장': '4 на листе A4', '장 수': 'Сколько этикеток', '요청한 사람': 'Кто заказал', '이름 (선택)': 'имя (необязательно)',
   '미리보기는 첫 장만 보여요.': 'Показан только первый лист.', '🖨️ 공장 PC 프린터로 출력': '🖨️ Печать на заводском принтере', '이 휴대폰에서 PDF로 저장 / 직접 인쇄': 'Сохранить PDF / печать с телефона',
   '최근 출력': 'Последние печати', '불러오는 중…': 'Загрузка…', '누르면 같은 내용을 다시 불러와요.': 'Нажмите, чтобы повторить.', '아직 없어요.': 'Пока нет.',
@@ -196,7 +209,19 @@ const RU = {
   '빈 현품표예요. 칸을 채워 주세요.': 'Пустая этикетка. Заполните поля.', '찾는 제품이 없어요. 사진으로 만들거나 아무 제품을 골라 칸을 고쳐 주세요.': 'Ничего не найдено. Используйте фото или исправьте поля вручную.',
   '보내는 중…': 'Отправка…', '프린터로 보내는 중…': 'Отправка на принтер…', '공장 PC가 받는 중…': 'Заводской ПК принимает…',
   '공장 PC가 꺼져 있거나 출력 프로그램이 멈춰 있어요.': 'Заводской ПК выключен или программа печати остановлена.', ' 요청은 저장돼 있어서 PC가 켜지면 인쇄돼요.': ' Заказ сохранён и напечатается, когда ПК включится.',
-  '(3분이 지나 확인을 멈췄어요. 최근 출력에서 확인할 수 있어요.)': '(Прошло 3 мин. Проверьте в «Последние печати».)',
+  '(10분이 지나 확인을 멈췄어요. 최근 출력에서 확인할 수 있어요.)': '(Прошло 10 мин. Проверьте в «Последние печати».)',
+  '🖨️ 프린터가 안 될 때 (공지)': '🖨️ Если принтер не печатает',
+  '용지가 걸렸으면 걸린 종이를 빼고, 용지가 없으면 넣어 주세요.': 'Если застряла бумага — аккуратно выньте её; если бумаги нет — вложите.',
+  '그래도 안 되면 프린터 뒤에 꽂힌 코드를 뺐다가 다시 끼워 주세요.': 'Если не помогло — выньте шнур сзади принтера и вставьте снова.',
+  '전원 버튼을 한 번만 살짝 눌러 주세요.': 'Один раз слегка нажмите кнопку питания.',
+  '그래도 안 되면 프린터 전원을 껐다 켜서 재부팅해 주세요.': 'Если всё ещё не работает — выключите и снова включите принтер.',
+  "고친 뒤에도 안 나오면 아래 '최근 출력'에서 눌러 다시 출력해 주세요.": 'Если после этого ничего не печатается — повторите из «Последние печати».',
+  '프린터에 문제가 있어요': 'Проблема с принтером', '아래 공지대로 해 주세요. 고치면 이어서 인쇄돼요.': 'Сделайте, как написано ниже. После исправления печать продолжится.',
+  '● 프린터 확인 필요': '● Проверьте принтер',
+  '용지가 걸렸어요': 'застряла бумага', '용지가 없어요': 'нет бумаги', '용지에 문제가 있어요': 'проблема с бумагой', '프린터가 꺼져 있거나 연결이 끊겼어요': 'принтер выключен или отключён',
+  '프린터 연결이 끊겼어요': 'принтер отключён', '프린터 덮개가 열려 있어요': 'открыта крышка', '토너가 없어요': 'нет тонера', '나온 종이 받침이 꽉 찼어요': 'лоток выдачи переполнен',
+  '프린터 화면을 확인해 주세요': 'посмотрите на экран принтера', '프린터 상태를 알 수 없어요': 'состояние неизвестно', '프린터에 오류가 났어요': 'ошибка принтера', '프린터가 일시 정지돼 있어요': 'принтер на паузе',
+  '프린터 점검이 필요해요': 'нужен осмотр принтера', '프린터가 멈춘 것 같아요': 'похоже, принтер остановился',
   '업체명이나 품명을 넣어 주세요': 'Укажите фирму или название', '수량이 비어 있어요. 그대로 출력할까요?': 'Количество не указано. Всё равно печатать?', '사진을 열 수 없어요': 'Не удалось открыть фото',
   '높음': 'высокая', '보통 ': 'средняя', '낮음': 'низкая', ' (PM 자료)': ' (данные PM)', '제품목록의 ': 'Совпадает с каталогом: ', '와 같은 제품이에요.': '',
   ' — 제품목록에 없고 PM 자료에서 찾았어요. 칸을 한 번 더 봐 주세요.': ' — нет в каталоге, найдено в данных PM. Проверьте поля.',
@@ -204,7 +229,9 @@ const RU = {
 const RU_RE = [
   [/^A4 (\d+)장에 현품표 (\d+)장 \(한 장에 (\d+)개\)$/, 'Листов A4: $1, этикеток: $2 ($3 на листе)'],
   [/^✓ 인쇄했어요 \((.*)\)\. 프린터에서 가져가세요\.$/, '✓ Напечатано ($1). Заберите из принтера.'],
-  [/^오늘 (\d+)장 \/ 하루 (\d+)장까지$/, 'Сегодня $1 / не более $2 в день'],
+  [/^프린터로 보내는 중… \((\d+\/\d+)\)$/, 'Отправка на принтер… ($1)'],
+  [/^오늘 A4 (\d+)장 \/ 하루 (\d+)장까지$/, 'Сегодня листов A4: $1 / не более $2 в день'],
+  [/A4 (\d+)장 (보통|작게|크게|가로형)/g, (m, n, z) => `A4 ${n} л. ${{ 보통: 'обычн.', 작게: 'мелк.', 크게: 'крупн.', 가로형: 'шир.' }[z]}`],
   [/^(읽지 못했어요|불러오지 못했어요|인쇄하지 못했어요): /, m => ({ '읽지 못했어요': 'Не удалось прочитать', '불러오지 못했어요': 'Не удалось загрузить', '인쇄하지 못했어요': 'Не удалось напечатать' }[m.slice(0, -2)] + ': ')],
   [/^찾은 근거: /, 'Основание: '], [/^확인할 점: /, 'Проверьте: '], [/^표에 없는 칸\(인쇄 안 됨\): /, 'Поля не из шаблона (не печатаются): '],
   [/^(업체명|품목번호|품명|규격|원료|GRADE|색상|수량): 사진 "(.*)" \/ 제품목록 "(.*)"$/, '$1: фото «$2» / каталог «$3»'],
@@ -264,7 +291,8 @@ const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const norm = v => String(v ?? '').toUpperCase().replace(/[^0-9A-Z가-힣]/g, '');
 
 // ── 화면에서 고친 값 → 현품표 그리기 입력 ──
-function current() {
+function current() { return withCount(currentRaw()); }
+function currentRaw() {
   const v = id => $('#f_' + id).value.trim();
   // 거래처 양식에서 빼는 줄은 값이 비어 있을 때만 뺌 (화면에 값을 넣으면 찍힘)
   const fid = { 규격: 'spec', 원료: 'material', GRADE: 'grade', 색상: 'color' };
@@ -275,11 +303,12 @@ function current() {
     product: { code: v('code'), name: v('name'), spec: v('spec'), material: v('material'), grade: v('grade'), color: v('color') },
     qty: v('qty'), date: v('date'),
     size: document.querySelector('input[name=size]:checked').value,
-    count: parseInt($('#count').value, 10) || 1,
+    sheets: Math.max(1, Math.min(200, parseInt($('#sheets').value, 10) || 1)), // A4 장 수
     who: $('#who').value.trim(),
     ...(isCpro() && $('#f_tr').checked ? { tr: { langs: LANGS, values: Object.fromEntries(LANGS.map(l => [l, Object.fromEntries(TRF.map(k => [k, $(`#t_${l}_${k}`).value.trim()]))])) } } : {}),
   };
 }
+function withCount(job) { job.count = job.sheets * perPage(job.size, job.label.madeIn); return job; }
 const TRF = ['title', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'], LANGS = ['en', 'vi'];
 // 영어·베트남어 함께는 씨프로만 (대표님 2026-12-18)
 function isCpro() { return cur?.name === '씨프로' || /^CPRO$/i.test($('#f_title').value.trim()); }
@@ -294,13 +323,13 @@ function render(job, count, logo = '/logo.png') {
 function refresh() {
   const job = current();
   const pp = perPage(job.size, job.label.madeIn);
-  $('#pages').textContent = `A4 ${Math.ceil(job.count / pp)}장에 현품표 ${job.count}장 (한 장에 ${pp}개)`;
+  $('#pages').textContent = `A4 ${job.sheets}장에 현품표 ${job.count}장 (한 장에 ${pp}개)`;
   const box = $('#preview');
   const sc = box.clientWidth / 794;
   box.style.height = Math.round(1123 * sc) + 'px';
   box.innerHTML = `<div style="transform:scale(${sc});transform-origin:0 0;width:794px">${render(job, Math.min(job.count, pp))}</div>`;
 }
-function setCountDefault() { const job = current(); $('#count').value = perPage(job.size, job.label.madeIn); }
+function setCountDefault() {} // A4 장 수는 사용자가 정한 그대로 둠
 function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); setTimeout(updateTr, 0); }
 
 // ── 제품목록에서 고르기 ──
@@ -384,7 +413,7 @@ $('#findMsg').onclick = e => {
   $('#f_qty').value = FOUND.qty || m.pack || $('#f_qty').value;
   $('#diff').innerHTML = `<p class="note">찾은 근거: ${esc(m.why)}${m.source === 'pm' ? ' — 제품목록에 없고 PM 자료에서 찾았어요. 칸을 한 번 더 봐 주세요.' : ''}</p>` + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
   show();
-  if (FOUND.count) { $('#count').value = Math.min(60, FOUND.count); refresh(); }
+  if (FOUND.count) { $('#sheets').value = Math.min(200, FOUND.count); refresh(); } // 글의 'N장' = A4 N장
   $('#formSec').scrollIntoView({ behavior: 'smooth' });
 };
 $('#blankBtn').onclick = () => {
@@ -476,12 +505,14 @@ $('#photo').onchange = async () => {
 // ── 출력 ──
 document.querySelectorAll('#formSec input,#formSec select').forEach(el => el.addEventListener('input', () => { if (el.id === 'f_madeIn') setCountDefault(); if (el.id === 'f_title') updateTr(); refresh(); }));
 document.querySelectorAll('input[name=size]').forEach(el => el.addEventListener('change', () => { setCountDefault(); refresh(); }));
-$('#count').oninput = () => { const n = parseInt($('#count').value, 10); if (n > 60) $('#count').value = 60; refresh(); };
+$('#sheets').oninput = () => { const n = parseInt($('#sheets').value, 10); if (n > 200) $('#sheets').value = 200; refresh(); };
+document.querySelectorAll('.qbtn button').forEach(b => b.onclick = () => { $('#sheets').value = b.dataset.s; refresh(); });
 let polling = 0;
 $('#go').onclick = async () => {
   const job = current();
   if (!job.label.title && !job.product.name) return alert(T('업체명이나 품명을 넣어 주세요'));
   if (!job.qty && !confirm(T('수량이 비어 있어요. 그대로 출력할까요?'))) return;
+  if (job.sheets >= 20 && !confirm(T('A4 용지를 많이 써요. 출력할까요?') + `\n\nA4 ${job.sheets} / ${job.count}`)) return;
   $('#go').disabled = true;
   const msg = $('#jobMsg');
   msg.innerHTML = '보내는 중…';
@@ -493,9 +524,16 @@ $('#go').onclick = async () => {
       const st = await api('status', { q: '&id=' + encodeURIComponent(id) }).catch(() => null);
       const s = st?.job?.status;
       if (s === 'done') { msg.innerHTML = `<span class="ok">✓ 인쇄했어요 (${esc(st.printer)}). 프린터에서 가져가세요.</span>`; $('#go').disabled = false; loadRecent(); return; }
+      if (s === 'done') $('#help').classList.remove('alert');
       if (s === 'failed') { msg.innerHTML = `<span class="err">인쇄하지 못했어요: ${esc(st.job.msg)}</span>`; $('#go').disabled = false; return; }
-      msg.innerHTML = s === 'printing' ? '프린터로 보내는 중…' : st && !st.online ? '<span class="err">공장 PC가 꺼져 있거나 출력 프로그램이 멈춰 있어요.</span> 요청은 저장돼 있어서 PC가 켜지면 인쇄돼요.' : '공장 PC가 받는 중…';
-      if (Date.now() - t0 < 180e3) setTimeout(tick, 2000); else { msg.innerHTML += '<br>(3분이 지나 확인을 멈췄어요. 최근 출력에서 확인할 수 있어요.)'; $('#go').disabled = false; }
+      if (s === 'trouble') { // 용지 걸림 등 → 출력 건 사람에게 알림 + 공지 강조
+        msg.innerHTML = `<span class="err">⚠️ ${T('프린터에 문제가 있어요')}: ${esc(String(st.job.msg || '').split(', ').map(T).join(', '))}</span><br>${T('아래 공지대로 해 주세요. 고치면 이어서 인쇄돼요.')}`;
+        $('#help').classList.add('alert'); $('#go').disabled = false;
+        if (Date.now() - t0 < 30 * 60e3) setTimeout(tick, 4000);
+        return;
+      }
+      msg.innerHTML = s === 'printing' ? '프린터로 보내는 중…' + (/^\d+\/\d+$/.test(st.job.msg || '') ? ` (${st.job.msg})` : '') : st && !st.online ? '<span class="err">공장 PC가 꺼져 있거나 출력 프로그램이 멈춰 있어요.</span> 요청은 저장돼 있어서 PC가 켜지면 인쇄돼요.' : '공장 PC가 받는 중…';
+      if (Date.now() - t0 < 600e3) setTimeout(tick, 2000); else { msg.innerHTML += '<br>(10분이 지나 확인을 멈췄어요. 최근 출력에서 확인할 수 있어요.)'; $('#go').disabled = false; }
     };
     tick();
   } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}</span>`; $('#go').disabled = false; }
@@ -508,9 +546,9 @@ async function loadRecent() {
   try {
     const st = await api('status', { q: '&recent=1' });
     setPc(st);
-    $('#today').textContent = `오늘 ${st.usedToday}장 / 하루 ${st.maxPerDay}장까지`;
+    $('#today').textContent = `오늘 A4 ${st.usedToday}장 / 하루 ${st.maxPerDay}장까지`;
     RECENT = st.recent || [];
-    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.count}장 ${esc(j.size)}${j.tr ? ' · EN/VI' : ''}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
+    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.sheets ? 'A4 ' + j.sheets + '장' : j.count + '개'} ${esc(j.size)}${j.tr ? ' · EN/VI' : ''}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
   } catch (e) { if (e.status === 401) lock(); }
 }
 $('#recent').onclick = e => {
@@ -524,13 +562,15 @@ $('#recent').onclick = e => {
   $('#f_tr').checked = !!j.tr || !isCpro();
   for (const l of LANGS) for (const k of TRF) $(`#t_${l}_${k}`).value = j.tr?.values?.[l]?.[k] || '';
   trFor = j.tr ? JSON.stringify(Object.fromEntries(TRF.map(k => [k, $('#f_' + k).value.trim()]))) : '';
-  $('#diff').innerHTML = ''; show(); $('#count').value = j.count; refresh();
+  $('#diff').innerHTML = ''; show(); $('#sheets').value = j.sheets || Math.max(1, Math.ceil(j.count / perPage(j.size, j.label.madeIn))); refresh();
   $('#formSec').scrollIntoView({ behavior: 'smooth' });
 };
 function setPc(st) {
   const pc = $('#pc');
-  pc.className = 'pill ' + (st.online ? 'on' : 'off');
-  pc.textContent = st.online ? '● PC 프린터 연결됨' : '● PC 꺼져 있음';
+  pc.className = 'pill ' + (st.online && !st.problem ? 'on' : 'off');
+  pc.textContent = !st.online ? '● PC 꺼져 있음' : st.problem ? '● 프린터 확인 필요' : '● PC 프린터 연결됨';
+  pc.title = st.problem || '';
+  $('#help').classList.toggle('alert', !!(st.online && st.problem));
   pc.title = st.printer || '';
 }
 function lock() { applyLang(); $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#pc').classList.add('hidden'); }

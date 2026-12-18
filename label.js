@@ -131,7 +131,7 @@
   function labelPagesHTML(c, p, opt = {}, logo = 'logo.png') {
     const made = !!(c && c.label && c.label.madeIn);
     const per = opt.wide ? 4 : opt.big ? 2 : opt.small ? 5 : 3; // 한 장의 줄 수
-    const n = Math.max(1, Math.min(300, parseInt(opt.count, 10) || (made ? per : per * 2)));
+    const n = Math.max(1, Math.min(2400, parseInt(opt.count, 10) || (made ? per : per * 2)));
     const rowsHtml = [];
     if (made) for (let i = 0; i < n; i++) rowsHtml.push(`<div class="gl-row made">${oneLabel(c, p, opt, logo)}<div class="gl-made">MADE IN<br>KOREA</div></div>`);
     else if (opt.wide) for (let i = 0; i < n; i++) rowsHtml.push(`<div class="gl-row">${oneLabel(c, p, opt, logo)}</div>`);

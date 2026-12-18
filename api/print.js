@@ -12,8 +12,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { noindex, getFile } from './_lib.js';
 import { redis, hasRedis } from './_redis.js';
 
-const MAX_PER_JOB = 60;    // 한 번에 최대 장 수
-const MAX_PER_DAY = 600;   // 하루 최대 장 수 (종이 낭비 막기)
+const MAX_SHEETS = 200;     // 한 번에 A4 최대 장 수 (대표님 12/18 "10장도 100장도")
+const MAX_PER_DAY = 1000;  // 하루 A4 최대 장 수 (종이 낭비 막기)
+// A4 한 장에 들어가는 현품표 수 (label.js 배치와 같게)
+const perSheet = (size, made) => (made ? { 보통: 3, 작게: 5, 크게: 2, 가로형: 4 } : { 보통: 6, 작게: 10, 크게: 4, 가로형: 4 })[size] || 6;
 const SIZES = ['보통', '작게', '크게', '가로형'];
 const s = (v, n = 120) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
@@ -192,9 +194,13 @@ function cleanJob(b) {
     product: {},
     qty: s(b.qty, 40), date: s(b.date, 20),
     size: SIZES.includes(b.size) ? b.size : '보통',
-    count: Math.max(1, Math.min(MAX_PER_JOB, parseInt(b.count, 10) || 6)),
+    sheets: 1, count: 1,
     who: s(b.who, 30),
   };
+  // A4 장 수: sheets 가 오면 그대로, 예전 화면(count 만)이면 올림
+  const per = perSheet(job.size, job.label.madeIn);
+  job.sheets = Math.max(1, Math.min(MAX_SHEETS, parseInt(b.sheets, 10) || Math.ceil((parseInt(b.count, 10) || per) / per)));
+  job.count = job.sheets * per;
   // 영어·베트남어 함께는 씨프로만 (대표님 2026-12-18 "씨프로만, 나머지 업체는 필요 없음")
   const isCpro = job.customerName === '씨프로' || /^CPRO$/i.test(job.label.title);
   const langs = isCpro ? (Array.isArray(b.tr?.langs) ? b.tr.langs : []).filter(l => TR_LANGS[l]) : [];
@@ -232,7 +238,7 @@ export default async function handler(req, res) {
       const job = req.query.id ? JSON.parse((await redis('GET', 'print:job:' + s(req.query.id, 40))) || 'null') : null;
       const recent = req.query.recent ? (await redis('LRANGE', 'print:recent', 0, 19)).map(x => JSON.parse(x)) : undefined;
       const online = !!ag && Date.now() - ag.at < 90e3;
-      return res.json({ online, printer: ag?.printer || '', lastSeen: ag?.at || 0, job, recent, usedToday: Number(await redis('GET', 'print:day:' + today())) || 0, maxPerDay: MAX_PER_DAY });
+      return res.json({ online, printer: ag?.printer || '', problem: online ? ag?.problem || '' : '', lastSeen: ag?.at || 0, job, recent, usedToday: Number(await redis('GET', 'print:sheets:' + today())) || 0, maxPerDay: MAX_PER_DAY });
     }
 
     if (req.method === 'POST' && a === 'read') return res.json({ fields: await readPhoto(req.body?.image, req.body?.lang) });
@@ -241,10 +247,10 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && a === 'job') {
       const job = cleanJob(req.body || {});
-      const used = await redis('INCRBY', 'print:day:' + today(), job.count);
-      if (used === job.count) await redis('EXPIRE', 'print:day:' + today(), 172800);
+      const used = await redis('INCRBY', 'print:sheets:' + today(), job.sheets);
+      if (used === job.sheets) await redis('EXPIRE', 'print:sheets:' + today(), 172800);
       if (used > MAX_PER_DAY) {
-        await redis('INCRBY', 'print:day:' + today(), -job.count);
+        await redis('INCRBY', 'print:sheets:' + today(), -job.sheets);
         return res.status(429).json({ error: `오늘 출력 한도(${MAX_PER_DAY}장)를 넘었습니다. 대표님께 말씀해 주세요.` });
       }
       job.id = new Date(Date.now() + 9 * 3600e3).toISOString().slice(2, 19).replace(/[-T:]/g, '') + '-' + crypto.randomBytes(3).toString('hex');
