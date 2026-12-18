@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>가온텍 현품표 출력</title>
+<link rel="icon" href="/logo.png">
+<style>
+:root{--ink:#1d2433;--sub:#5b6475;--line:#d9dee7;--bg:#f4f6f9;--blue:#1f5fbf;--green:#1e8a4c;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header img{height:30px}
+header h1{font-size:18px;margin:0;flex:1}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:#eee;color:var(--sub);white-space:nowrap}
+.pill.on{background:#e3f4ea;color:var(--green)}.pill.off{background:#fbeaea;color:var(--red)}
+main{max-width:760px;margin:0 auto;padding:14px}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 10px}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.how button{padding:16px 8px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.how button.sel{border-color:var(--blue);background:#eef4fd;color:var(--blue)}
+.how small{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:4px}
+select,input[type=text],input[type=number],input[type=search]{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.plist{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.plist div{padding:10px;border-bottom:1px solid #eef0f4;cursor:pointer}
+.plist div:hover,.plist div.sel{background:#eef4fd}
+.plist b{display:block}.plist span{font-size:13px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:110px 1fr;gap:8px 10px;align-items:center}
+.grid label{font-size:14px;color:var(--sub)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px}
+.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sizes label{border:2px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font-size:14px;cursor:pointer}
+.sizes input{display:none}.sizes label:has(input:checked){border-color:var(--blue);background:#eef4fd;color:var(--blue);font-weight:700}
+.sizes small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+#preview{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;margin-top:6px}
+.go{width:100%;padding:16px;font-size:18px;font-weight:800;color:#fff;background:var(--blue);border:0;border-radius:10px;cursor:pointer}
+.go:disabled{background:#9db3d6}
+.sub{width:100%;margin-top:8px;padding:12px;font-size:15px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#jobMsg{margin-top:10px;font-size:15px;min-height:1.4em}
+.ok{color:var(--green);font-weight:700}.err{color:var(--red);font-weight:700}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.warn{background:#fff7e0;border:1px solid #f1d58a;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+.recent div{padding:8px 0;border-bottom:1px solid #eef0f4;font-size:14px;cursor:pointer}
+.recent span{color:var(--sub);font-size:12px}
+.hidden{display:none!important}
+#lock{text-align:center;padding:40px 10px;color:var(--sub)}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}body{background:#fff}}
+</style>
+<style id="labelCss"></style>
+</head>
+<body>
+<header><img src="/logo.png" alt="GAON TECH"><h1>현품표 출력</h1><span id="pc" class="pill">PC 확인 중…</span></header>
+<main>
+  <div id="lock" class="hidden">링크가 맞지 않습니다.<br>받은 링크를 그대로 열어 주세요.</div>
+  <div id="app" class="hidden">
+  <section>
+    <h2>1. 어떻게 만들까요?</h2>
+    <div class="how">
+      <button id="modePick" class="sel">업체·제품 고르기<small>제품목록에서 찾기</small></button>
+      <button id="modePhoto">현품표 사진으로<small>붙어 있는 것과 똑같이</small></button>
+    </div>
+    <div id="pickBox" style="margin-top:12px">
+      <select id="cust"><option value="">업체를 고르세요</option></select>
+      <input id="q" type="search" placeholder="품번이나 품명으로 찾기" style="margin-top:8px">
+      <div id="plist" class="plist hidden"></div>
+    </div>
+    <div id="photoBox" class="hidden" style="margin-top:12px">
+      <input id="photo" type="file" accept="image/*" capture="environment" class="hidden">
+      <button class="sub" id="photoBtn" style="margin-top:0">📷 현품표 사진 찍기 / 고르기</button>
+      <p class="note">현품표 한 장이 화면에 꽉 차게, 글자가 또렷하게 찍어 주세요.</p>
+      <div id="photoMsg"></div>
+    </div>
+  </section>
+
+  <section id="formSec" class="hidden">
+    <h2>2. 내용 확인 (고칠 수 있어요)</h2>
+    <div class="grid">
+      <label>업체명</label><input id="f_title" type="text">
+      <label>추가 줄</label>
+      <div class="row2"><select id="f_extra"><option value="">없음</option><option>UL Number</option><option>MODEL</option></select><input id="f_extraValue" type="text" placeholder="값"></div>
+      <label><select id="f_codeLabel" style="padding:6px;font-size:13px"><option>품목번호</option><option>CODE</option><option>품번</option></select></label><input id="f_code" type="text">
+      <label>품명</label><input id="f_name" type="text">
+      <label>규격</label><input id="f_spec" type="text" placeholder="비우면 줄이 빠져요">
+      <label>원료</label><input id="f_material" type="text">
+      <label>GRADE</label><input id="f_grade" type="text">
+      <label>색상</label><input id="f_color" type="text">
+      <label><b>수량</b></label><input id="f_qty" type="text" placeholder="예: 1,500 EA">
+      <label>생산일자</label><div class="row2"><label class="chk"><input id="f_showDate" type="checkbox"> 넣기</label><input id="f_date" type="text" placeholder="예: 2026-12-18"></div>
+      <label>MADE IN</label><label class="chk"><input id="f_madeIn" type="checkbox"> 옆에 MADE IN KOREA 붙이기</label>
+    </div>
+    <div id="diff"></div>
+  </section>
+
+  <section id="outSec" class="hidden">
+    <h2>3. 크기와 장 수</h2>
+    <div class="sizes">
+      <label><input type="radio" name="size" value="보통" checked>보통<small>A4에 6장</small></label>
+      <label><input type="radio" name="size" value="작게">작게<small>A4에 10장</small></label>
+      <label><input type="radio" name="size" value="크게">크게<small>A4에 4장</small></label>
+      <label><input type="radio" name="size" value="가로형">가로형<small>A4에 4장</small></label>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <label>장 수</label><input id="count" type="number" min="1" max="60" inputmode="numeric">
+      <label>요청한 사람</label><input id="who" type="text" placeholder="이름 (선택)">
+    </div>
+    <p class="note" id="pages"></p>
+    <div id="preview"></div>
+    <p class="note">미리보기는 첫 장만 보여요.</p>
+  </section>
+
+  <section id="goSec" class="hidden">
+    <button class="go" id="go">🖨️ 공장 PC 프린터로 출력</button>
+    <div id="jobMsg"></div>
+    <button class="sub" id="pdf">이 휴대폰에서 PDF로 저장 / 직접 인쇄</button>
+  </section>
+
+  <section>
+    <h2>최근 출력 <span class="note" id="today"></span></h2>
+    <div class="recent" id="recent"><span>불러오는 중…</span></div>
+    <p class="note">누르면 같은 내용을 다시 불러와요.</p>
+  </section>
+  </div>
+</main>
+<div id="printArea"></div>
+<script src="/label.js"></script>
+<script>
+const $ = q => document.querySelector(q);
+const params = new URLSearchParams(location.search);
+const KEY = params.get('k') || localStorage.getItem('printKey') || '';
+if (params.get('k')) localStorage.setItem('printKey', KEY);
+const api = (a, opt = {}) => fetch(`/api/print?a=${a}${opt.q || ''}`, { method: opt.body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'x-print-key': KEY }, body: opt.body ? JSON.stringify(opt.body) : undefined })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || ('오류 ' + r.status)), { status: r.status }); return j; });
+document.getElementById('labelCss').textContent = GaonLabel.LABEL_CSS;
+
+let CAT = { customers: [] }, cur = null; // cur = 고른 거래처
+const F = ['title', 'extraValue', 'code', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'];
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = v => String(v ?? '').toUpperCase().replace(/[^0-9A-Z가-힣]/g, '');
+
+// ── 화면에서 고친 값 → 현품표 그리기 입력 ──
+function current() {
+  const v = id => $('#f_' + id).value.trim();
+  // 거래처 양식에서 빼는 줄은 값이 비어 있을 때만 뺌 (화면에 값을 넣으면 찍힘)
+  const fid = { 규격: 'spec', 원료: 'material', GRADE: 'grade', 색상: 'color' };
+  const hide = (cur?.label?.hide || []).filter(h => fid[h] && !v(fid[h]));
+  return {
+    customerName: cur?.name || '',
+    label: { title: v('title'), extra: $('#f_extra').value, extraValue: v('extraValue'), codeLabel: $('#f_codeLabel').value, madeIn: $('#f_madeIn').checked, showDate: $('#f_showDate').checked, hide },
+    product: { code: v('code'), name: v('name'), spec: v('spec'), material: v('material'), grade: v('grade'), color: v('color') },
+    qty: v('qty'), date: v('date'),
+    size: document.querySelector('input[name=size]:checked').value,
+    count: parseInt($('#count').value, 10) || 1,
+    who: $('#who').value.trim(),
+  };
+}
+const sizeOpt = size => ({ small: size === '작게', big: size === '크게', wide: size === '가로형' });
+function perPage(size, made) { return made ? { 보통: 3, 작게: 5, 크게: 2, 가로형: 4 }[size] : { 보통: 6, 작게: 10, 크게: 4, 가로형: 4 }[size]; }
+function render(job, count, logo = '/logo.png') {
+  const c = { name: job.customerName, label: job.label };
+  // label.js 는 원료를 p.lmaterial ?? p.material 로 찍음 → 화면 값 그대로 쓰도록 lcode/lname/lmaterial 을 같은 값으로
+  const p = { ...job.product, lcode: job.product.code, lname: job.product.name, lmaterial: job.product.material };
+  return GaonLabel.labelPagesHTML(c, p, { qty: job.qty, date: job.date, count, ...sizeOpt(job.size) }, logo);
+}
+function refresh() {
+  const job = current();
+  const pp = perPage(job.size, job.label.madeIn);
+  $('#pages').textContent = `A4 ${Math.ceil(job.count / pp)}장에 현품표 ${job.count}장 (한 장에 ${pp}개)`;
+  const box = $('#preview');
+  const sc = box.clientWidth / 794;
+  box.style.height = Math.round(1123 * sc) + 'px';
+  box.innerHTML = `<div style="transform:scale(${sc});transform-origin:0 0;width:794px">${render(job, Math.min(job.count, pp))}</div>`;
+}
+function setCountDefault() { const job = current(); $('#count').value = perPage(job.size, job.label.madeIn); }
+function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); }
+
+// ── 제품목록에서 고르기 ──
+function fillFromCatalog(c, p) {
+  cur = c;
+  const L = c.label || {};
+  $('#f_title').value = L.title || c.name;
+  $('#f_extra').value = L.extra || '';
+  $('#f_extraValue').value = L.extra === 'UL Number' ? (p.ul || L.extraValue || '') : L.extra === 'MODEL' ? (p.model || L.extraValue || '') : '';
+  setCodeLabel(L.codeLabel || '품목번호');
+  $('#f_code').value = p.lcode ?? p.code ?? '';
+  $('#f_name').value = p.lname ?? p.name ?? '';
+  $('#f_spec').value = (L.hide || []).includes('규격') ? '' : (p.spec || '');
+  $('#f_material').value = p.lmaterial ?? p.material ?? '';
+  $('#f_grade').value = p.grade || '';
+  $('#f_color').value = p.color || '';
+  $('#f_qty').value = p.pack || '';
+  $('#f_showDate').checked = !!L.showDate; $('#f_date').value = '';
+  $('#f_madeIn').checked = !!L.madeIn;
+}
+function setCodeLabel(v) { const s = $('#f_codeLabel'); if (![...s.options].some(o => o.value === v)) s.add(new Option(v)); s.value = v; }
+function listProducts() {
+  const c = CAT.customers.find(x => x.name === $('#cust').value);
+  const q = norm($('#q').value);
+  const rows = [];
+  for (const cc of c ? [c] : CAT.customers) for (const p of cc.products) {
+    if (q && !norm([p.code, p.name, p.lcode, p.lname].join(' ')).includes(q)) continue;
+    rows.push([cc, p]);
+  }
+  const box = $('#plist');
+  box.classList.toggle('hidden', !c && !q);
+  box.innerHTML = rows.slice(0, 200).map(([cc, p], i) => `<div data-i="${i}"><b>${esc(p.lname || p.name || p.code)}</b><span>${esc(c ? '' : cc.name + ' · ')}${esc(p.lcode || p.code || '')}${p.pack ? ' · ' + esc(p.pack) : ''}</span></div>`).join('') || '<div><span>찾는 제품이 없어요. 사진으로 만들거나 아무 제품을 골라 칸을 고쳐 주세요.</span></div>';
+  box.onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return; const [cc, p] = rows[d.dataset.i]; box.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); fillFromCatalog(cc, p); $('#diff').innerHTML = ''; show(); $('#formSec').scrollIntoView({ behavior: 'smooth' }); };
+}
+$('#cust').onchange = listProducts; $('#q').oninput = listProducts;
+
+// ── 사진으로 똑같이 ──
+$('#modePick').onclick = () => { $('#modePick').classList.add('sel'); $('#modePhoto').classList.remove('sel'); $('#pickBox').classList.remove('hidden'); $('#photoBox').classList.add('hidden'); };
+$('#modePhoto').onclick = () => { $('#modePhoto').classList.add('sel'); $('#modePick').classList.remove('sel'); $('#photoBox').classList.remove('hidden'); $('#pickBox').classList.add('hidden'); };
+$('#photoBtn').onclick = () => $('#photo').click();
+function shrink(file, max = 1800) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.85)); URL.revokeObjectURL(img.src); };
+    img.onerror = () => no(new Error('사진을 열 수 없어요'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function findInCatalog(f) {
+  const code = norm(f.code), name = norm(f.name), title = norm(f.title);
+  let best = null;
+  for (const c of CAT.customers) for (const p of c.products) {
+    const sc = (code && (norm(p.lcode ?? p.code) === code || norm(p.code) === code) ? 10 : 0)
+      + (name && norm(p.lname ?? p.name) === name ? 4 : 0)
+      + (title && (norm(c.label?.title) === title || norm(c.name) === title) ? 2 : 0);
+    if (sc >= 10 || sc >= 6) if (!best || sc > best.sc) best = { c, p, sc };
+  }
+  return best;
+}
+$('#photo').onchange = async () => {
+  const file = $('#photo').files[0]; if (!file) return;
+  const msg = $('#photoMsg');
+  msg.innerHTML = '<p>사진을 읽는 중이에요… (10~20초)</p>';
+  try {
+    const image = await shrink(file);
+    msg.innerHTML = `<img src="${image}" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:6px"><p>사진을 읽는 중이에요… (10~20초)</p>`;
+    const { fields: f } = await api('read', { body: { image } });
+    if (!f.is_label) { msg.innerHTML += '<p class="err">현품표가 보이지 않아요. 다시 찍어 주세요.</p>'; return; }
+    const m = findInCatalog(f);
+    if (m) fillFromCatalog(m.c, m.p); else { cur = null; for (const k of ['f_spec', 'f_material', 'f_grade', 'f_color', 'f_date']) $('#' + k).value = ''; }
+    // 사진에 찍힌 값이 우선 (똑같이 뽑기)
+    const fromCat = {}; for (const k of F) fromCat[k] = $('#f_' + k).value;
+    $('#f_title').value = f.title || $('#f_title').value;
+    if (f.extra_label) { $('#f_extra').value = f.extra_label; $('#f_extraValue').value = f.extra_value || ''; } else if (!m) { $('#f_extra').value = ''; $('#f_extraValue').value = ''; }
+    if (f.code_label) setCodeLabel(f.code_label);
+    for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color', 'qty']) if (f[k]) $('#f_' + k).value = f[k];
+    if (f.date) { $('#f_showDate').checked = true; $('#f_date').value = f.date; }
+    $('#f_madeIn').checked = !!f.made_in_korea || (!!m && !!m.c.label?.madeIn);
+    // 제품목록과 다른 칸 알려 주기
+    const names = { title: '업체명', code: '품목번호', name: '품명', spec: '규격', material: '원료', grade: 'GRADE', color: '색상', qty: '수량' };
+    const diffs = m ? Object.keys(names).filter(k => f[k] && fromCat[k] && norm(f[k]) !== norm(fromCat[k])).map(k => `${names[k]}: 사진 "${esc(f[k])}" / 제품목록 "${esc(fromCat[k])}"`) : [];
+    $('#diff').innerHTML = (m ? `<p class="note">제품목록의 <b>${esc(m.c.name)} · ${esc(m.p.lname || m.p.name)}</b>와 같은 제품이에요.</p>` : '<p class="note">제품목록에서 같은 제품을 찾지 못했어요. 사진 그대로 만들어요.</p>')
+      + (diffs.length ? `<div class="warn">사진과 제품목록이 다른 칸이 있어요. 사진 값으로 넣었어요. 맞는지 봐 주세요.<br>${diffs.join('<br>')}</div>` : '')
+      + (f.notes ? `<div class="warn">확인할 점: ${esc(f.notes)}</div>` : '')
+      + ((f.other_rows || []).length ? `<p class="note">표에 없는 칸(인쇄 안 됨): ${f.other_rows.map(r => esc(r.join(': '))).join(', ')}</p>` : '');
+    msg.innerHTML = '<p class="ok">다 읽었어요. 아래에서 확인해 주세요.</p>';
+    show(); $('#formSec').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { msg.innerHTML += `<p class="err">읽지 못했어요: ${esc(e.message)}</p>`; }
+  $('#photo').value = '';
+};
+
+// ── 출력 ──
+document.querySelectorAll('#formSec input,#formSec select').forEach(el => el.addEventListener('input', () => { if (el.id === 'f_madeIn') setCountDefault(); refresh(); }));
+document.querySelectorAll('input[name=size]').forEach(el => el.addEventListener('change', () => { setCountDefault(); refresh(); }));
+$('#count').oninput = () => { const n = parseInt($('#count').value, 10); if (n > 60) $('#count').value = 60; refresh(); };
+let polling = 0;
+$('#go').onclick = async () => {
+  const job = current();
+  if (!job.label.title && !job.product.name) return alert('업체명이나 품명을 넣어 주세요');
+  if (!job.qty && !confirm('수량이 비어 있어요. 그대로 출력할까요?')) return;
+  $('#go').disabled = true;
+  const msg = $('#jobMsg');
+  msg.innerHTML = '보내는 중…';
+  try {
+    const { id } = await api('job', { body: job });
+    const t0 = Date.now(), my = ++polling;
+    const tick = async () => {
+      if (my !== polling) return;
+      const st = await api('status', { q: '&id=' + encodeURIComponent(id) }).catch(() => null);
+      const s = st?.job?.status;
+      if (s === 'done') { msg.innerHTML = `<span class="ok">✓ 인쇄했어요 (${esc(st.printer)}). 프린터에서 가져가세요.</span>`; $('#go').disabled = false; loadRecent(); return; }
+      if (s === 'failed') { msg.innerHTML = `<span class="err">인쇄하지 못했어요: ${esc(st.job.msg)}</span>`; $('#go').disabled = false; return; }
+      msg.innerHTML = s === 'printing' ? '프린터로 보내는 중…' : st && !st.online ? '<span class="err">공장 PC가 꺼져 있거나 출력 프로그램이 멈춰 있어요.</span> 요청은 저장돼 있어서 PC가 켜지면 인쇄돼요.' : '공장 PC가 받는 중…';
+      if (Date.now() - t0 < 180e3) setTimeout(tick, 2000); else { msg.innerHTML += '<br>(3분이 지나 확인을 멈췄어요. 최근 출력에서 확인할 수 있어요.)'; $('#go').disabled = false; }
+    };
+    tick();
+  } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}</span>`; $('#go').disabled = false; }
+};
+$('#pdf').onclick = () => { const job = current(); $('#printArea').innerHTML = render(job, job.count); setTimeout(() => window.print(), 300); };
+
+// ── 최근 출력 / PC 상태 ──
+let RECENT = [];
+async function loadRecent() {
+  try {
+    const st = await api('status', { q: '&recent=1' });
+    setPc(st);
+    $('#today').textContent = `오늘 ${st.usedToday}장 / 하루 ${st.maxPerDay}장까지`;
+    RECENT = st.recent || [];
+    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.count}장 ${esc(j.size)}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
+  } catch (e) { if (e.status === 401) lock(); }
+}
+$('#recent').onclick = e => {
+  const d = e.target.closest('[data-i]'); if (!d) return;
+  const j = RECENT[d.dataset.i];
+  cur = CAT.customers.find(c => c.name === j.customerName) || { name: j.customerName, label: j.label };
+  $('#f_title').value = j.label.title; $('#f_extra').value = j.label.extra; $('#f_extraValue').value = j.label.extraValue; setCodeLabel(j.label.codeLabel || '품목번호');
+  for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) $('#f_' + k).value = j.product[k] || '';
+  $('#f_qty').value = j.qty; $('#f_date').value = j.date || ''; $('#f_showDate').checked = !!j.label.showDate; $('#f_madeIn').checked = !!j.label.madeIn;
+  document.querySelector(`input[name=size][value="${j.size}"]`).checked = true;
+  $('#diff').innerHTML = ''; show(); $('#count').value = j.count; refresh();
+  $('#formSec').scrollIntoView({ behavior: 'smooth' });
+};
+function setPc(st) {
+  const pc = $('#pc');
+  pc.className = 'pill ' + (st.online ? 'on' : 'off');
+  pc.textContent = st.online ? '● PC 프린터 연결됨' : '● PC 꺼져 있음';
+  pc.title = st.printer || '';
+}
+function lock() { $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#pc').classList.add('hidden'); }
+(async () => {
+  try {
+    CAT = await api('catalog');
+    $('#app').classList.remove('hidden');
+    for (const c of CAT.customers) $('#cust').add(new Option(`${c.name} (${c.products.length})`, c.name));
+    loadRecent();
+    setInterval(() => api('status').then(setPc).catch(() => {}), 30000);
+  } catch (e) { if (e.status === 401) lock(); else { $('#app').classList.remove('hidden'); $('#recent').innerHTML = `<span class="err">불러오지 못했어요: ${esc(e.message)}</span>`; } }
+})();
+window.addEventListener('resize', () => { if (!$('#outSec').classList.contains('hidden')) refresh(); });
+</script>
+</body>
+</html>
