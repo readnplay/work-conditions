@@ -142,7 +142,7 @@ export default async function handler(req, res) {
     }
 
     if (!keyOk(req)) return res.status(401).json({ error: '링크가 맞지 않습니다. 받은 링크를 그대로 열어 주세요.' });
-    if (process.env.VERCEL && !hasRedis && a !== 'catalog') return res.status(503).json({ error: '출력 대기열(Upstash)이 아직 연결되지 않았어요. 담당자에게 알려 주세요.' });
+    if (process.env.VERCEL && !hasRedis && a === 'job') return res.status(503).json({ error: '출력 대기열(Upstash)이 아직 연결되지 않았어요. 담당자에게 알려 주세요.' });
 
     if (req.method === 'GET' && a === 'catalog') return res.json(await catalog());
 
