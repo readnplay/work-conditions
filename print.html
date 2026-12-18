@@ -237,13 +237,25 @@ function applyLang(root = document.body) {
     el.placeholder = trText(el.dataset.ko);
   });
   document.documentElement.lang = LANG;
-  document.title = LANG === 'ru' ? 'GAON TECH — печать этикеток' : '가온텍 현품표 출력';
-  $('#langBtn').textContent = LANG === 'ru' ? '한국어' : 'Русский';
+  const ttl = LANG === 'ru' ? 'GAON TECH — печать этикеток' : '가온텍 현품표 출력';
+  if (document.title !== ttl) document.title = ttl;
+  const lb = LANG === 'ru' ? '한국어' : 'Русский';
+  if ($('#langBtn').textContent !== lb) $('#langBtn').textContent = lb;
+  LANG_OBS.takeRecords(); // 방금 바꾼 것으로 다시 돌지 않게
   applying = false;
 }
-new MutationObserver(ms => { if (applying || LANG !== 'ru') return; for (const m of ms) for (const n of m.addedNodes) applyLang(n.nodeType === 3 ? n.parentElement || document.body : n); })
-  .observe(document.body, { childList: true, subtree: true });
-$('#langBtn').onclick = () => { LANG = LANG === 'ru' ? 'ko' : 'ru'; localStorage.setItem('printLang', LANG); applyLang(); };
+const LANG_OBS = new MutationObserver(ms => { if (applying || LANG !== 'ru') return; for (const m of ms) for (const n of m.addedNodes) if (n.isConnected) applyLang(n.nodeType === 3 ? n.parentElement || document.body : n); });
+LANG_OBS.observe(document.body, { childList: true, subtree: true });
+$('#langBtn').onclick = () => {
+  const was = LANG; LANG = LANG === 'ru' ? 'ko' : 'ru'; localStorage.setItem('printLang', LANG);
+  if (was === 'ru') { // 한국어로 되돌리기: 기억해 둔 원래 글로
+    applying = true;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (KO.has(n) && n.nodeValue !== KO.get(n)) n.nodeValue = KO.get(n);
+    applying = false;
+  }
+  applyLang();
+};
 
 
 let CAT = { customers: [] }, cur = null; // cur = 고른 거래처
