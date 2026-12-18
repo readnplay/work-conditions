@@ -97,8 +97,8 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
     <div class="grid">
       <label>업체명</label><input id="f_title" type="text">
       <label>추가 줄</label>
-      <div class="row2"><select id="f_extra"><option value="">없음</option><option>UL Number</option><option>MODEL</option></select><input id="f_extraValue" type="text" placeholder="값"></div>
-      <label><select id="f_codeLabel" style="padding:6px;font-size:13px"><option>품목번호</option><option>CODE</option><option>품번</option></select></label><input id="f_code" type="text">
+      <div class="row2"><select id="f_extra"><option value="">없음</option><option value="UL Number">UL Number</option><option value="MODEL">MODEL</option></select><input id="f_extraValue" type="text" placeholder="값"></div>
+      <label><select id="f_codeLabel" style="padding:6px;font-size:13px"><option value="품목번호">품목번호</option><option value="CODE">CODE</option><option value="품번">품번</option></select></label><input id="f_code" type="text">
       <label>품명</label><input id="f_name" type="text">
       <label>규격</label><input id="f_spec" type="text" placeholder="비우면 줄이 빠져요">
       <label>원료</label><input id="f_material" type="text">
@@ -312,7 +312,7 @@ function fillFromCatalog(c, p) {
   $('#f_extraValue').value = L.extra === 'UL Number' ? (p.ul || L.extraValue || '') : L.extra === 'MODEL' ? (p.model || L.extraValue || '') : '';
   setCodeLabel(L.codeLabel || '품목번호');
   $('#f_code').value = p.lcode ?? p.code ?? '';
-  $('#f_name').value = p.lname ?? p.name ?? '';
+  $('#f_name').value = (p.lname ?? p.name ?? '').replace(/^사출\s+/, ''); // 목록의 공정 이름(사출)은 현품표에 안 씀
   $('#f_spec').value = (L.hide || []).includes('규격') ? '' : (p.spec || '');
   $('#f_material').value = p.lmaterial ?? p.material ?? '';
   $('#f_grade').value = p.grade || '';
@@ -321,7 +321,7 @@ function fillFromCatalog(c, p) {
   $('#f_showDate').checked = !!L.showDate; $('#f_date').value = '';
   $('#f_madeIn').checked = !!L.madeIn;
 }
-function setCodeLabel(v) { const s = $('#f_codeLabel'); if (![...s.options].some(o => o.value === v)) s.add(new Option(v)); s.value = v; }
+function setCodeLabel(v) { const s = $('#f_codeLabel'); if (![...s.options].some(o => o.value === v)) s.add(new Option(v, v)); s.value = v; }
 function listProducts() {
   const c = CAT.customers.find(x => x.name === $('#cust').value);
   const q = norm($('#q').value);
