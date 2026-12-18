@@ -19,7 +19,14 @@ header h1{font-size:18px;margin:0;flex:1}
 main{max-width:760px;margin:0 auto;padding:14px}
 section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 h2{font-size:16px;margin:0 0 10px}
-.how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.how{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;min-height:70px;resize:vertical}
+.cand{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;cursor:pointer}
+.cand:hover{border-color:var(--blue);background:#f5f9ff}
+.cand b{font-size:15px}.cand .c{font-size:12px;padding:1px 6px;border-radius:99px;margin-left:6px;background:#eee}
+.cand .c.높음{background:#e3f4ea;color:var(--green)}.cand .c.낮음{background:#fbeaea;color:var(--red)}
+.cand p{margin:4px 0 0;font-size:13px;color:var(--sub)}
+#ruBox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
 .how button{padding:16px 8px;font-size:16px;font-weight:700;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .how button.sel{border-color:var(--blue);background:#eef4fd;color:var(--blue)}
 .how small{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:4px}
@@ -63,6 +70,13 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
     <div class="how">
       <button id="modePick" class="sel">업체·제품 고르기<small>제품목록에서 찾기</small></button>
       <button id="modePhoto">현품표 사진으로<small>붙어 있는 것과 똑같이</small></button>
+      <button id="modeText">직접 입력<small>아는 만큼만 적으면 찾아 줘요</small></button>
+    </div>
+    <div id="textBox" class="hidden" style="margin-top:12px">
+      <textarea id="ftext" placeholder="아는 만큼만 적어 주세요. 예) 광우 T자 1180개 / 씨프로 1043 돔커버 160개 6장 / 원일 전도성"></textarea>
+      <button class="sub" id="findBtn" style="margin-top:6px">🔎 찾아서 채우기</button>
+      <div id="findMsg"></div>
+      <button class="sub hidden" id="blankBtn">목록에 없어요 — 적은 대로 직접 채울게요</button>
     </div>
     <div id="pickBox" style="margin-top:12px">
       <select id="cust"><option value="">업체를 고르세요</option></select>
@@ -92,6 +106,22 @@ select,input[type=text],input[type=number],input[type=search]{width:100%;font:in
       <label><b>수량</b></label><input id="f_qty" type="text" placeholder="예: 1,500 EA">
       <label>생산일자</label><div class="row2"><label class="chk"><input id="f_showDate" type="checkbox"> 넣기</label><input id="f_date" type="text" placeholder="예: 2026-12-18"></div>
       <label>MADE IN</label><label class="chk"><input id="f_madeIn" type="checkbox"> 옆에 MADE IN KOREA 붙이기</label>
+      <label>러시아어</label><label class="chk"><input id="f_ru" type="checkbox"> 러시아어 함께 넣기 (Русский)</label>
+    </div>
+    <div id="ruBox" class="hidden">
+      <p class="note" style="margin-top:0">러시아어 (자동 번역 · 고칠 수 있어요). 러시아어를 넣으면 '작게'는 글씨가 아주 작아져요. 보통·크게를 권해요.</p>
+      <div class="grid">
+        <label>업체명</label><input id="r_title" type="text">
+        <label>품명</label><input id="r_name" type="text">
+        <label>규격</label><input id="r_spec" type="text">
+        <label>원료</label><input id="r_material" type="text">
+        <label>GRADE</label><input id="r_grade" type="text">
+        <label>색상</label><input id="r_color" type="text">
+        <label>수량</label><input id="r_qty" type="text">
+        <label>생산일자</label><input id="r_date" type="text">
+      </div>
+      <button class="sub" id="ruBtn">한국어를 고쳤으면 다시 번역</button>
+      <div id="ruMsg" class="note"></div>
     </div>
     <div id="diff"></div>
   </section>
@@ -156,15 +186,17 @@ function current() {
     size: document.querySelector('input[name=size]:checked').value,
     count: parseInt($('#count').value, 10) || 1,
     who: $('#who').value.trim(),
+    ...($('#f_ru').checked ? { ru: { values: Object.fromEntries(RU.map(k => [k, $('#r_' + k).value.trim()])) } } : {}),
   };
 }
+const RU = ['title', 'name', 'spec', 'material', 'grade', 'color', 'qty', 'date'];
 const sizeOpt = size => ({ small: size === '작게', big: size === '크게', wide: size === '가로형' });
 function perPage(size, made) { return made ? { 보통: 3, 작게: 5, 크게: 2, 가로형: 4 }[size] : { 보통: 6, 작게: 10, 크게: 4, 가로형: 4 }[size]; }
 function render(job, count, logo = '/logo.png') {
   const c = { name: job.customerName, label: job.label };
   // label.js 는 원료를 p.lmaterial ?? p.material 로 찍음 → 화면 값 그대로 쓰도록 lcode/lname/lmaterial 을 같은 값으로
   const p = { ...job.product, lcode: job.product.code, lname: job.product.name, lmaterial: job.product.material };
-  return GaonLabel.labelPagesHTML(c, p, { qty: job.qty, date: job.date, count, ...sizeOpt(job.size) }, logo);
+  return GaonLabel.labelPagesHTML(c, p, { qty: job.qty, date: job.date, count, ...sizeOpt(job.size), ru: job.ru }, logo);
 }
 function refresh() {
   const job = current();
@@ -213,8 +245,73 @@ function listProducts() {
 $('#cust').onchange = listProducts; $('#q').oninput = listProducts;
 
 // ── 사진으로 똑같이 ──
-$('#modePick').onclick = () => { $('#modePick').classList.add('sel'); $('#modePhoto').classList.remove('sel'); $('#pickBox').classList.remove('hidden'); $('#photoBox').classList.add('hidden'); };
-$('#modePhoto').onclick = () => { $('#modePhoto').classList.add('sel'); $('#modePick').classList.remove('sel'); $('#photoBox').classList.remove('hidden'); $('#pickBox').classList.add('hidden'); };
+function mode(m) {
+  for (const [b, box] of [['#modePick', '#pickBox'], ['#modePhoto', '#photoBox'], ['#modeText', '#textBox']]) { $(b).classList.toggle('sel', b === m); $(box).classList.toggle('hidden', b !== m); }
+}
+$('#modePick').onclick = () => mode('#modePick');
+$('#modePhoto').onclick = () => mode('#modePhoto');
+$('#modeText').onclick = () => { mode('#modeText'); $('#ftext').focus(); };
+
+// ── 직접 입력: 아는 만큼만 적으면 제품목록·PM 자료에서 찾아 채움 ──
+let FOUND = null;
+$('#findBtn').onclick = async () => {
+  const text = $('#ftext').value.trim();
+  if (!text) return $('#ftext').focus();
+  const msg = $('#findMsg');
+  msg.innerHTML = '<p>찾는 중이에요… (5~15초)</p>';
+  $('#findBtn').disabled = true;
+  try {
+    FOUND = await api('find', { body: { text } });
+    const ms = FOUND.matches || [];
+    msg.innerHTML = (ms.length ? '<p class="note">맞는 것을 눌러 주세요.</p>' : '<p class="err">찾지 못했어요. 조금 더 적어 보거나 아래 버튼으로 직접 채워 주세요.</p>')
+      + ms.map((m, i) => `<div class="cand" data-i="${i}"><b>${esc(m.name || m.code)}</b><span class="c ${esc(m.confidence)}">${esc(m.confidence)}</span><br>${esc(m.customer)} · ${esc(m.code)}${m.pack ? ' · 박스당 ' + esc(m.pack) : ''}<p>${esc(m.why)}${m.source === 'pm' ? ' (PM 자료)' : ''}</p></div>`).join('')
+      + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
+  } catch (e) { msg.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  $('#findBtn').disabled = false;
+  $('#blankBtn').classList.remove('hidden');
+};
+$('#findMsg').onclick = e => {
+  const d = e.target.closest('.cand'); if (!d) return;
+  const m = FOUND.matches[d.dataset.i];
+  const c = CAT.customers.find(x => x.name === m.customer) || CAT.customers.find(x => norm(x.name) === norm(m.customer) || norm(x.label?.title) === norm(m.title));
+  const p = c && m.source === 'catalog' ? c.products.find(x => norm(x.code) === norm(m.code) || norm(x.lcode) === norm(m.code)) : null;
+  if (c && p) fillFromCatalog(c, p);
+  else {
+    cur = c || { name: m.customer, label: {} };
+    fillFromCatalog(cur, {});
+  }
+  // 찾은 값(PM 자료가 목록보다 우선) → 칸에 넣기
+  if (m.title) $('#f_title').value = m.title;
+  for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) if (m[k]) $('#f_' + k).value = m[k];
+  $('#f_qty').value = FOUND.qty || m.pack || $('#f_qty').value;
+  $('#diff').innerHTML = `<p class="note">찾은 근거: ${esc(m.why)}${m.source === 'pm' ? ' — 제품목록에 없고 PM 자료에서 찾았어요. 칸을 한 번 더 봐 주세요.' : ''}</p>` + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
+  show();
+  if (FOUND.count) { $('#count').value = Math.min(60, FOUND.count); refresh(); }
+  $('#formSec').scrollIntoView({ behavior: 'smooth' });
+};
+$('#blankBtn').onclick = () => {
+  cur = null;
+  for (const k of F) $('#f_' + k).value = '';
+  $('#f_extra').value = ''; setCodeLabel('품목번호'); $('#f_madeIn').checked = false; $('#f_showDate').checked = false;
+  $('#f_name').value = $('#ftext').value.trim().slice(0, 60);
+  $('#diff').innerHTML = '<p class="note">빈 현품표예요. 칸을 채워 주세요.</p>';
+  show(); $('#formSec').scrollIntoView({ behavior: 'smooth' });
+};
+
+// ── 러시아어 ──
+async function translate() {
+  const v = id => $('#f_' + id).value.trim();
+  $('#ruMsg').textContent = '번역 중…';
+  try {
+    const { values } = await api('ru', { body: { values: Object.fromEntries(RU.map(k => [k, v(k)])) } });
+    for (const k of RU) $('#r_' + k).value = values[k] || '';
+    $('#ruMsg').textContent = '번역했어요. 이상한 곳은 고쳐 주세요.';
+  } catch (e) { $('#ruMsg').textContent = '번역하지 못했어요: ' + e.message; }
+  refresh();
+}
+$('#f_ru').addEventListener('change', () => { $('#ruBox').classList.toggle('hidden', !$('#f_ru').checked); if ($('#f_ru').checked) translate(); else refresh(); });
+$('#ruBtn').onclick = translate;
+document.querySelectorAll('#ruBox input').forEach(el => el.addEventListener('input', refresh));
 $('#photoBtn').onclick = () => $('#photo').click();
 function shrink(file, max = 1800) {
   return new Promise((ok, no) => {
@@ -304,7 +401,7 @@ async function loadRecent() {
     setPc(st);
     $('#today').textContent = `오늘 ${st.usedToday}장 / 하루 ${st.maxPerDay}장까지`;
     RECENT = st.recent || [];
-    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.count}장 ${esc(j.size)}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
+    $('#recent').innerHTML = RECENT.map((j, i) => `<div data-i="${i}">${esc(j.label.title)} · <b>${esc(j.product.name || j.product.code)}</b> · ${esc(j.qty)} · ${j.count}장 ${esc(j.size)}${j.ru ? ' · 러시아어' : ''}<br><span>${new Date(j.createdAt).toLocaleString('ko-KR')}${j.who ? ' · ' + esc(j.who) : ''}</span></div>`).join('') || '<span class="note">아직 없어요.</span>';
   } catch (e) { if (e.status === 401) lock(); }
 }
 $('#recent').onclick = e => {
@@ -315,6 +412,8 @@ $('#recent').onclick = e => {
   for (const k of ['code', 'name', 'spec', 'material', 'grade', 'color']) $('#f_' + k).value = j.product[k] || '';
   $('#f_qty').value = j.qty; $('#f_date').value = j.date || ''; $('#f_showDate').checked = !!j.label.showDate; $('#f_madeIn').checked = !!j.label.madeIn;
   document.querySelector(`input[name=size][value="${j.size}"]`).checked = true;
+  $('#f_ru').checked = !!j.ru; $('#ruBox').classList.toggle('hidden', !j.ru);
+  for (const k of RU) $('#r_' + k).value = j.ru?.values?.[k] || '';
   $('#diff').innerHTML = ''; show(); $('#count').value = j.count; refresh();
   $('#formSec').scrollIntoView({ behavior: 'smooth' });
 };

@@ -1,7 +1,7 @@
 // 공장 PC 출력 프로그램: 링크 화면(/print)에서 들어온 현품표 출력 요청을 꺼내 이 PC 프린터로 인쇄
 // 사용: node tools/print-agent.mjs          (설정: app\.env.print — KV_REST_API_URL, KV_REST_API_TOKEN, PRINTER)
 //       node tools/print-agent.mjs --local  (로컬 확인: http://localhost:3000 의 /api/print?a=pull 사용)
-//       node tools/print-agent.mjs --test <job.json> [--tofile]  (요청 하나를 바로 인쇄. --tofile 은 종이 없이 PDF 파일로)
+//       node tools/print-agent.mjs --test <job.json> [--paper]  (요청 하나를 PDF로 확인. --paper 일 때만 실제 프린터로)
 // 인쇄본은 작업조건 정리\현품표\원격출력\YYYY-MM\ 에 PDF로 남김
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,7 +53,7 @@ const EDGE_PROFILE = path.join(os.tmpdir(), 'gaon-print-edge'); // 평소 쓰는
 function jobHTML(job) {
   const c = { name: job.customerName, label: job.label };
   const p = { ...job.product, lcode: job.product.code, lname: job.product.name, lmaterial: job.product.material };
-  const opt = { qty: job.qty, date: job.date, count: job.count, small: job.size === '작게', big: job.size === '크게', wide: job.size === '가로형' };
+  const opt = { qty: job.qty, date: job.date, count: job.count, small: job.size === '작게', big: job.size === '크게', wide: job.size === '가로형', ru: job.ru };
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>현품표</title><style>body{margin:0}${LABEL_CSS}</style></head><body>${labelPagesHTML(c, p, opt, LOGO)}</body></html>`;
 }
 const safe = v => String(v || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 40);
@@ -106,7 +106,7 @@ if (args[0] === '--test') {
   const job = JSON.parse(fs.readFileSync(args[1], 'utf8').replace(/^\uFEFF/, ''));
   job.id ||= 'test-' + Date.now();
   const pdf = await makePdf(job);
-  console.log(await printPdf(pdf, args.includes('--tofile')), pdf);
+  console.log(await printPdf(pdf, !args.includes('--paper')), pdf); // 시험은 기본으로 종이 없이 PDF만 (--paper 일 때만 프린터로)
   process.exit(0);
 }
 
@@ -119,6 +119,22 @@ if (!LOCAL && !(R_URL && R_TOKEN)) { log('설정 없음: app\\.env.print 에 KV_
 log(`출력 프로그램 시작 | 프린터: ${PRINTER} | ${LOCAL ? '로컬 확인' : 'Redis'}`);
 
 let lastBeat = 0, blocking = true, fails = 0;
+// PM 자료(현품표\PM자료\*.md)를 찾기 기능 자료(print:kb)로 올림 — 파일이 바뀌었을 때만 (5분마다 확인)
+const PM_DIR = path.join(APP, '..', '현품표', 'PM자료');
+let kbSig = '', kbChecked = 0;
+async function syncKB() {
+  if (LOCAL || Date.now() - kbChecked < 300000) return;
+  kbChecked = Date.now();
+  const files = fs.existsSync(PM_DIR) ? fs.readdirSync(PM_DIR).filter(f => /\.(md|txt)$/i.test(f)) : [];
+  const sig = files.map(f => f + ':' + fs.statSync(path.join(PM_DIR, f)).mtimeMs).join('|');
+  if (sig === kbSig) return;
+  const kb = { files: {}, updatedAt: new Date().toISOString() };
+  for (const f of files) kb.files[f.replace(/\.(md|txt)$/i, '')] = fs.readFileSync(path.join(PM_DIR, f), 'utf8').slice(0, 30000);
+  await redis('SET', 'print:kb', JSON.stringify(kb));
+  kbSig = sig;
+  log(`PM 자료 올림: ${files.join(', ') || '없음'}`);
+}
+
 async function beat() {
   if (LOCAL || Date.now() - lastBeat < 30000) return;
   await redis('SET', 'print:agent', JSON.stringify({ at: Date.now(), printer: PRINTER, host: os.hostname() }), 'EX', 120);
@@ -147,6 +163,7 @@ async function next() {
 for (;;) {
   try {
     await beat();
+    await syncKB();
     const job = await next();
     if (job) await handle(job, TOFILE);
     fails = 0;
