@@ -77,7 +77,9 @@ select:focus,input:focus,textarea:focus{outline:0;border-color:var(--navy2);back
 .hidden{display:none!important}
 #lock{text-align:center;padding:40px 10px;color:var(--sub)}
 #printArea{display:none}
-@media (max-width:420px){.how button{font-size:14px;padding:13px 4px}.grid{grid-template-columns:88px 1fr}section{padding:16px 13px}}
+.how button{word-break:keep-all}header h1{white-space:nowrap}
+@media (max-width:520px){header{padding:9px 12px;gap:8px}header img{height:26px}header h1{font-size:16px}header h1 small{display:none}.pill{font-size:11.5px;padding:4px 9px}#langBtn{font-size:11.5px}
+.how{gap:6px}.how button{font-size:13px;padding:12px 3px;border-radius:12px}.how button .ic{font-size:20px}.how small{font-size:10.5px}.grid{grid-template-columns:86px 1fr}section{padding:16px 13px}.desk{padding:10px}}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block}body{background:#fff}}
 </style>
 <style id="labelCss"></style>
@@ -114,9 +116,10 @@ select:focus,input:focus,textarea:focus{outline:0;border-color:var(--navy2);back
   </section>
 
   <section id="outSec" class="hidden">
-    <h2><span class="no">2</span>현품표 미리보기<span class="tip">첫 장만 보여요</span></h2>
+    <h2><span class="no">2</span>현품표 미리보기</h2>
     <p id="pages"></p>
     <div class="desk"><div id="preview"></div></div>
+    <button class="sub ghost" id="viewBtn" type="button"></button>
     <div class="opts">
       <p class="lbl">크기</p>
       <div class="sizes">
@@ -208,7 +211,7 @@ let LANG = localStorage.getItem('printLang') === 'ru' ? 'ru' : 'ko';
 const RU = {
   '현품표 출력': 'Печать этикеток', 'PC 확인 중…': 'Проверка ПК…', '● PC 프린터 연결됨': '● Принтер на заводе подключён', '● PC 꺼져 있음': '● ПК выключен',
   '링크가 맞지 않습니다.': 'Неверная ссылка.', '받은 링크를 그대로 열어 주세요.': 'Откройте ссылку полностью, как её прислали.',
-  '1. 어떻게 만들까요?': '1. Как создать этикетку?', '어떻게 만들까요?': 'Как создать этикетку?', '현품표 미리보기': 'Предпросмотр этикетки', '첫 장만 보여요': 'показан первый лист', '내용 고치기': 'Исправить данные', '고치면 위 현품표가 바로 바뀌어요': 'изменения сразу видны вверху', '크기': 'Размер', '↑ 현품표 보고 출력하기': '↑ К этикетке и печати', 'GAON TECH LABEL': 'GAON TECH LABEL', '업체·제품 고르기': 'Выбрать фирму и изделие', '제품목록에서 찾기': 'из каталога',
+  '1. 어떻게 만들까요?': '1. Как создать этикетку?', '어떻게 만들까요?': 'Как создать этикетку?', '현품표 미리보기': 'Предпросмотр этикетки', '첫 장만 보여요': 'показан первый лист', '내용 고치기': 'Исправить данные', '고치면 위 현품표가 바로 바뀌어요': 'изменения сразу видны вверху', '크기': 'Размер', '↑ 현품표 보고 출력하기': '↑ К этикетке и печати', '📄 A4 한 장 전체 보기': '📄 Весь лист A4', '🔍 현품표 한 장 크게 보기': '🔍 Одна этикетка крупно', 'GAON TECH LABEL': 'GAON TECH LABEL', '업체·제품 고르기': 'Выбрать фирму и изделие', '제품목록에서 찾기': 'из каталога',
   '현품표 사진으로': 'По фото этикетки', '붙어 있는 것과 똑같이': 'точно как на коробке', '직접 입력': 'Ввести вручную', '아는 만큼만 적으면 찾아 줘요': 'напишите, что знаете — найдём',
   '업체를 고르세요': 'Выберите фирму', '품번이나 품명으로 찾기': 'Поиск по артикулу или названию',
   '📷 현품표 사진 찍기 / 고르기': '📷 Сфотографировать / выбрать фото', '현품표 한 장이 화면에 꽉 차게, 글자가 또렷하게 찍어 주세요.': 'Снимайте одну этикетку крупно и чётко.',
@@ -348,11 +351,24 @@ function refresh() {
   const pp = perPage(job.size, job.label.madeIn);
   $('#pages').textContent = `A4 ${job.sheets}장에 현품표 ${job.count}장 (한 장에 ${pp}개)`;
   const box = $('#preview');
-  const sc = box.clientWidth / 794;
-  box.style.height = Math.round(1123 * sc) + 'px';
-  box.innerHTML = `<div style="transform:scale(${sc});transform-origin:0 0;width:794px">${render(job, Math.min(job.count, pp))}</div>`;
+  // 휴대폰은 현품표 한 장을 크게, 넓은 화면은 A4 한 장 전체 (버튼으로 바꿈)
+  const one = VIEW === 'one';
+  box.innerHTML = `<div style="position:relative;transform-origin:0 0;width:794px">${render(job, one ? 1 : Math.min(job.count, pp))}</div>`;
+  const inner = box.firstChild;
   GaonLabel.fitLabels && GaonLabel.fitLabels(box);
+  const row = one && inner.querySelector('.gl-row');
+  if (row) {
+    const sc = box.clientWidth / row.offsetWidth;
+    inner.style.transform = `scale(${sc}) translate(${-row.offsetLeft}px,${-row.offsetTop}px)`;
+    box.style.height = Math.round(row.offsetHeight * sc) + 'px';
+  } else {
+    const sc = box.clientWidth / 794;
+    inner.style.transform = `scale(${sc})`;
+    box.style.height = Math.round(1123 * sc) + 'px';
+  }
+  $('#viewBtn').textContent = one ? '📄 A4 한 장 전체 보기' : '🔍 현품표 한 장 크게 보기';
 }
+let VIEW = innerWidth < 600 ? 'one' : 'page';
 function setCountDefault() {} // A4 장 수는 사용자가 정한 그대로 둠
 function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); setTimeout(updateTr, 0); }
 
@@ -567,6 +583,7 @@ $('#go').onclick = async () => {
   } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}</span>`; $('#go').disabled = false; }
 };
 $('#pdf').onclick = () => { const job = current(); const pa = $('#printArea'); pa.innerHTML = render(job, job.count); pa.style.cssText = 'display:block;position:absolute;left:-10000px;top:0'; GaonLabel.fitLabels && GaonLabel.fitLabels(pa); pa.style.cssText = ''; setTimeout(() => window.print(), 300); };
+$('#viewBtn').onclick = () => { VIEW = VIEW === 'one' ? 'page' : 'one'; refresh(); };
 $('#toTop').onclick = () => $('#outSec').scrollIntoView({ behavior: 'smooth' });
 
 // ── 최근 출력 / PC 상태 ──
