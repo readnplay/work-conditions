@@ -19,7 +19,7 @@ header h1 small{display:block;font-size:10px;font-weight:600;letter-spacing:2.5p
 .pill.on{background:rgba(46,204,140,.18);color:#bff5dc;border-color:rgba(46,204,140,.45)}.pill.off{background:rgba(231,76,60,.22);color:#ffd2cc;border-color:rgba(231,76,60,.5)}
 #langBtn{cursor:pointer;font:inherit;font-size:12.5px}
 main{max-width:780px;margin:0 auto;padding:16px 14px 40px}
-section{background:#fff;border:1px solid rgba(15,42,74,.07);border-radius:18px;padding:18px 16px;margin-bottom:16px;box-shadow:var(--card)}
+section{scroll-margin-top:64px;background:#fff;border:1px solid rgba(15,42,74,.07);border-radius:18px;padding:18px 16px;margin-bottom:16px;box-shadow:var(--card)}
 h2{display:flex;align-items:center;gap:10px;font-size:17px;margin:0 0 14px;color:var(--navy);font-weight:800}
 h2 .no{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;font-size:14px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,42,74,.3)}
 h2 .tip{margin-left:auto;font-size:12px;font-weight:600;color:var(--sub)}
@@ -371,6 +371,8 @@ function refresh() {
   $('#viewBtn').textContent = one ? '📄 A4 한 장 전체 보기' : '🔍 현품표 한 장 크게 보기';
 }
 let VIEW = innerWidth < 600 ? 'one' : 'page';
+// 고른 뒤 미리보기로 (미리보기 높이가 정해진 뒤에 움직여야 끝까지 감)
+function goPreview() { setTimeout(() => $('#outSec').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
 function setCountDefault() {} // A4 장 수는 사용자가 정한 그대로 둠
 function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); setTimeout(updateTr, 0); }
 
@@ -408,7 +410,7 @@ function listProducts() {
   const box = $('#plist');
   box.classList.toggle('hidden', !c && !q);
   box.innerHTML = rows.slice(0, 200).map(([cc, p], i) => `<div data-i="${i}"><b>${esc(p.lname || p.name || p.code)}</b><span>${esc(c ? '' : cc.name + ' · ')}${esc(p.lcode || p.code || '')}${p.pack ? ' · ' + esc(p.pack) : ''}</span></div>`).join('') || '<div><span>찾는 제품이 없어요. 사진으로 만들거나 아무 제품을 골라 칸을 고쳐 주세요.</span></div>';
-  box.onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return; const [cc, p] = rows[d.dataset.i]; box.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); fillFromCatalog(cc, p); $('#diff').innerHTML = ''; show(); $('#outSec').scrollIntoView({ behavior: 'smooth' }); };
+  box.onclick = e => { const d = e.target.closest('[data-i]'); if (!d) return; const [cc, p] = rows[d.dataset.i]; box.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); fillFromCatalog(cc, p); $('#diff').innerHTML = ''; show(); goPreview(); };
 }
 $('#cust').onchange = listProducts; $('#q').oninput = listProducts;
 
@@ -460,7 +462,7 @@ $('#findMsg').onclick = e => {
   $('#diff').innerHTML = `<p class="note">찾은 근거: ${esc(m.why)}${m.source === 'pm' ? ' — 제품목록에 없고 PM 자료에서 찾았어요. 칸을 한 번 더 봐 주세요.' : ''}</p>` + (FOUND.notes ? `<div class="warn">${esc(FOUND.notes)}</div>` : '');
   show();
   if (FOUND.count) { $('#sheets').value = Math.min(200, FOUND.count); refresh(); } // 글의 'N장' = A4 N장
-  $('#outSec').scrollIntoView({ behavior: 'smooth' });
+  goPreview();
 };
 $('#blankBtn').onclick = () => {
   cur = null;
@@ -468,7 +470,7 @@ $('#blankBtn').onclick = () => {
   $('#f_extra').value = ''; setCodeLabel('품목번호'); $('#f_madeIn').checked = false; $('#f_showDate').checked = false;
   $('#f_name').value = $('#ftext').value.trim().slice(0, 60);
   $('#diff').innerHTML = '<p class="note">빈 현품표예요. 칸을 채워 주세요.</p>';
-  show(); $('#formSec').scrollIntoView({ behavior: 'smooth' });
+  show(); setTimeout(() => $('#formSec').scrollIntoView({ behavior: 'smooth' }), 80);
 };
 
 // ── 씨프로: 영어·베트남어 함께 ──
@@ -543,7 +545,7 @@ $('#photo').onchange = async () => {
       + (f.notes ? `<div class="warn">확인할 점: ${esc(f.notes)}</div>` : '')
       + ((f.other_rows || []).length ? `<p class="note">표에 없는 칸(인쇄 안 됨): ${f.other_rows.map(r => esc(r.join(': '))).join(', ')}</p>` : '');
     msg.innerHTML = '<p class="ok">다 읽었어요. 아래에서 확인해 주세요.</p>';
-    show(); $('#outSec').scrollIntoView({ behavior: 'smooth' });
+    show(); goPreview();
   } catch (e) { msg.innerHTML += `<p class="err">읽지 못했어요: ${esc(e.message)}</p>`; }
   $('#photo').value = '';
 };
@@ -586,7 +588,7 @@ $('#go').onclick = async () => {
 };
 $('#pdf').onclick = () => { const job = current(); const pa = $('#printArea'); pa.innerHTML = render(job, job.count); pa.style.cssText = 'display:block;position:absolute;left:-10000px;top:0'; GaonLabel.fitLabels && GaonLabel.fitLabels(pa); pa.style.cssText = ''; setTimeout(() => window.print(), 300); };
 $('#viewBtn').onclick = () => { VIEW = VIEW === 'one' ? 'page' : 'one'; refresh(); };
-$('#toTop').onclick = () => $('#outSec').scrollIntoView({ behavior: 'smooth' });
+$('#toTop').onclick = () => goPreview();
 
 // ── 최근 출력 / PC 상태 ──
 let RECENT = [];
@@ -611,7 +613,7 @@ $('#recent').onclick = e => {
   for (const l of LANGS) for (const k of TRF) $(`#t_${l}_${k}`).value = j.tr?.values?.[l]?.[k] || '';
   trFor = j.tr ? JSON.stringify(Object.fromEntries(TRF.map(k => [k, $('#f_' + k).value.trim()]))) : '';
   $('#diff').innerHTML = ''; show(); $('#sheets').value = j.sheets || Math.max(1, Math.ceil(j.count / perPage(j.size, j.label.madeIn))); refresh();
-  $('#outSec').scrollIntoView({ behavior: 'smooth' });
+  goPreview();
 };
 function setPc(st) {
   const pc = $('#pc');
