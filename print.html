@@ -79,7 +79,7 @@ select:focus,input:focus,textarea:focus{outline:0;border-color:var(--navy2);back
 #printArea{display:none}
 .how button{word-break:keep-all}header h1{white-space:nowrap}
 @media (max-width:520px){header{padding:9px 12px;gap:8px}header img{height:26px}header h1{font-size:16px}header h1 small{display:none}.pill{font-size:11.5px;padding:4px 9px}#langBtn{font-size:11.5px}
-.how{gap:6px}.how button{font-size:13px;padding:12px 3px;border-radius:12px}.how button .ic{font-size:20px}.how small{font-size:10.5px}.grid{grid-template-columns:86px 1fr}section{padding:16px 13px}.desk{padding:10px}}
+.how{gap:6px}.how button{font-size:13px;padding:12px 3px;border-radius:12px}.how button .ic{font-size:20px}.how small{font-size:10.5px}.grid{grid-template-columns:86px 1fr}section{padding:16px 13px}.desk{padding:10px}h2{flex-wrap:wrap}h2 .tip{flex-basis:100%;margin:-4px 0 0 38px}}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block}body{background:#fff}}
 </style>
 <style id="labelCss"></style>
@@ -119,6 +119,7 @@ select:focus,input:focus,textarea:focus{outline:0;border-color:var(--navy2);back
     <h2><span class="no">2</span>현품표 미리보기</h2>
     <p id="pages"></p>
     <div class="desk"><div id="preview"></div></div>
+    <p class="note hidden" id="madeNote">옆에 MADE IN KOREA가 크게 함께 찍혀요.</p>
     <button class="sub ghost" id="viewBtn" type="button"></button>
     <div class="opts">
       <p class="lbl">크기</p>
@@ -211,7 +212,7 @@ let LANG = localStorage.getItem('printLang') === 'ru' ? 'ru' : 'ko';
 const RU = {
   '현품표 출력': 'Печать этикеток', 'PC 확인 중…': 'Проверка ПК…', '● PC 프린터 연결됨': '● Принтер на заводе подключён', '● PC 꺼져 있음': '● ПК выключен',
   '링크가 맞지 않습니다.': 'Неверная ссылка.', '받은 링크를 그대로 열어 주세요.': 'Откройте ссылку полностью, как её прислали.',
-  '1. 어떻게 만들까요?': '1. Как создать этикетку?', '어떻게 만들까요?': 'Как создать этикетку?', '현품표 미리보기': 'Предпросмотр этикетки', '첫 장만 보여요': 'показан первый лист', '내용 고치기': 'Исправить данные', '고치면 위 현품표가 바로 바뀌어요': 'изменения сразу видны вверху', '크기': 'Размер', '↑ 현품표 보고 출력하기': '↑ К этикетке и печати', '📄 A4 한 장 전체 보기': '📄 Весь лист A4', '🔍 현품표 한 장 크게 보기': '🔍 Одна этикетка крупно', 'GAON TECH LABEL': 'GAON TECH LABEL', '업체·제품 고르기': 'Выбрать фирму и изделие', '제품목록에서 찾기': 'из каталога',
+  '1. 어떻게 만들까요?': '1. Как создать этикетку?', '어떻게 만들까요?': 'Как создать этикетку?', '현품표 미리보기': 'Предпросмотр этикетки', '첫 장만 보여요': 'показан первый лист', '내용 고치기': 'Исправить данные', '고치면 위 현품표가 바로 바뀌어요': 'изменения сразу видны вверху', '크기': 'Размер', '↑ 현품표 보고 출력하기': '↑ К этикетке и печати', '📄 A4 한 장 전체 보기': '📄 Весь лист A4', '옆에 MADE IN KOREA가 크게 함께 찍혀요.': 'Рядом крупно печатается MADE IN KOREA.', '🔍 현품표 한 장 크게 보기': '🔍 Одна этикетка крупно', 'GAON TECH LABEL': 'GAON TECH LABEL', '업체·제품 고르기': 'Выбрать фирму и изделие', '제품목록에서 찾기': 'из каталога',
   '현품표 사진으로': 'По фото этикетки', '붙어 있는 것과 똑같이': 'точно как на коробке', '직접 입력': 'Ввести вручную', '아는 만큼만 적으면 찾아 줘요': 'напишите, что знаете — найдём',
   '업체를 고르세요': 'Выберите фирму', '품번이나 품명으로 찾기': 'Поиск по артикулу или названию',
   '📷 현품표 사진 찍기 / 고르기': '📷 Сфотографировать / выбрать фото', '현품표 한 장이 화면에 꽉 차게, 글자가 또렷하게 찍어 주세요.': 'Снимайте одну этикетку крупно и чётко.',
@@ -356,7 +357,8 @@ function refresh() {
   box.innerHTML = `<div style="position:relative;transform-origin:0 0;width:794px">${render(job, one ? 1 : Math.min(job.count, pp))}</div>`;
   const inner = box.firstChild;
   GaonLabel.fitLabels && GaonLabel.fitLabels(box);
-  const row = one && inner.querySelector('.gl-row');
+  const row = one && inner.querySelector('.gl-label'); // 휴대폰: 현품표 칸만 크게 (MADE IN KOREA 는 아래 글로 알림)
+  $('#madeNote').classList.toggle('hidden', !(one && job.label.madeIn));
   if (row) {
     const sc = box.clientWidth / row.offsetWidth;
     inner.style.transform = `scale(${sc}) translate(${-row.offsetLeft}px,${-row.offsetTop}px)`;
