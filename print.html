@@ -372,7 +372,7 @@ function refresh() {
 }
 let VIEW = innerWidth < 600 ? 'one' : 'page';
 // 고른 뒤 미리보기로 (미리보기 높이가 정해진 뒤에 움직여야 끝까지 감)
-function goPreview() { setTimeout(() => $('#outSec').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
+function goPreview() { setTimeout(() => $('#outSec').scrollIntoView({ block: 'start' }), 80); }
 function setCountDefault() {} // A4 장 수는 사용자가 정한 그대로 둠
 function show() { for (const id of ['#formSec', '#outSec', '#goSec']) $(id).classList.remove('hidden'); setCountDefault(); refresh(); setTimeout(updateTr, 0); }
 
