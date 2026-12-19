@@ -44,7 +44,8 @@
 
 .gl-tr{display:block;font-size:.74em;font-weight:600;line-height:1.05;letter-spacing:0;margin-top:.2mm}
 .gl-head span .gl-tr{font-size:.4em;letter-spacing:.5mm;font-weight:700;margin-top:.5mm}
-.gl-label.ml td{line-height:1.05}.gl-label.ml td.gl-k{font-size:8.5pt}.gl-label.ml td.gl-v{font-size:10pt}
+.gl-label.ml td{line-height:1.05}.gl-label.ml td.gl-k{font-size:8.5pt}.gl-label.ml td.gl-v{font-size:10pt}.gl-label.ml td.gl-v.s{font-size:8.5pt}.gl-label.ml td.gl-v.xs{font-size:6.8pt}
+.lg .gl-label.ml td.gl-v.s{font-size:12pt}.lg .gl-label.ml td.gl-v.xs{font-size:9.5pt}
 .gl-label.ml2 td.gl-k{font-size:8pt}.gl-label.ml2 td.gl-k .gl-tr{font-size:.78em;margin-top:0}.gl-label.ml2 .gl-head span .gl-tr{font-size:.34em;letter-spacing:.2mm}
 .sm .gl-label.ml td{line-height:1}.sm .gl-label.ml td.gl-k{font-size:5.6pt}.sm .gl-label.ml td.gl-v{font-size:6.2pt}.sm .gl-label.ml td.gl-v.s{font-size:5.6pt}.sm .gl-label.ml td.gl-v.xs{font-size:5pt}
 .sm .gl-label.ml .gl-tr{font-size:.85em;margin-top:0}.sm .gl-label.ml .gl-head span{font-size:10pt}.sm .gl-label.ml2 td.gl-k{font-size:5.4pt}.sm .gl-label.ml2 td.gl-k .gl-tr{font-size:.8em}
@@ -76,7 +77,8 @@
     return esc(base) + (out.length ? `<span class="gl-tr">${out.map(esc).join(' / ')}</span>` : '');
   };
   const kCell = (k, tr) => oneLine(k, trLangs(tr).map(l => TR_KEYS[l][k]));
-  const vCell = (k, v, tr) => oneLine(v, trLangs(tr).map(l => tr.values && tr.values[l] && tr.values[l][TR_VKEY[k]]));
+  const codeLike = v => { const t = String(v || ''); return t.length > 20 && (t.match(/[가-힣]/g) || []).length / t.length < 0.3; };
+  const vCell = (k, v, tr) => codeLike(v) ? esc(v) : oneLine(v, trLangs(tr).map(l => tr.values && tr.values[l] && tr.values[l][TR_VKEY[k]]));
   const headTitle = tr => '현품표' + (trLangs(tr).length ? `<span class="gl-tr">${trLangs(tr).map(l => TR_TITLE[l]).join(' / ')}</span>` : '');
   const mlClass = tr => { const n = trLangs(tr).length; return n ? ' ml' + (n > 1 ? ' ml2' : '') : ''; };
 
@@ -365,5 +367,13 @@
     })));
   }
 
-  g.GaonLabel = { LABEL_CSS, labelRows, labelPagesHTML, MOLD_CSS, moldTagPagesHTML, BAG_CSS, bagLabelPagesHTML, outlineImages };
+  // 현품표 안 글이 칸을 넘치면 글씨를 조금씩 줄여 한 장 안에 다 들어가게 (맨 아래 수량 줄이 잘리지 않게, 2026-12-19)
+  function fitLabels(root) {
+    (root || document).querySelectorAll('.gl-label').forEach(lb => {
+      const tds = [...lb.querySelectorAll('td')];
+      for (let i = 0; i < 14 && lb.scrollHeight > lb.clientHeight + 1; i++)
+        tds.forEach(td => { td.style.fontSize = (parseFloat(getComputedStyle(td).fontSize) * 0.92).toFixed(2) + 'px'; });
+    });
+  }
+  g.GaonLabel = { fitLabels, LABEL_CSS, labelRows, labelPagesHTML, MOLD_CSS, moldTagPagesHTML, BAG_CSS, bagLabelPagesHTML, outlineImages };
 })(typeof window !== 'undefined' ? window : globalThis);

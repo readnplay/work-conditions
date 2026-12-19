@@ -45,7 +45,7 @@ async function redis(...cmd) {
 
 // ── 현품표 그리기 (앱 화면과 같은 label.js) ──
 new Function(fs.readFileSync(path.join(APP, 'label.js'), 'utf8'))();
-const { LABEL_CSS, labelPagesHTML } = globalThis.GaonLabel;
+const { LABEL_CSS, labelPagesHTML, fitLabels } = globalThis.GaonLabel;
 const LOGO = 'data:image/png;base64,' + fs.readFileSync(path.join(APP, 'logo.png')).toString('base64');
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f));
 const EDGE_PROFILE = path.join(os.tmpdir(), 'gaon-print-edge'); // 평소 쓰는 Edge와 따로
@@ -54,7 +54,7 @@ function jobHTML(job) {
   const c = { name: job.customerName, label: job.label };
   const p = { ...job.product, lcode: job.product.code, lname: job.product.name, lmaterial: job.product.material };
   const opt = { qty: job.qty, date: job.date, count: job.count, small: job.size === '작게', big: job.size === '크게', wide: job.size === '가로형', tr: job.tr };
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>현품표</title><style>body{margin:0}${LABEL_CSS}</style></head><body>${labelPagesHTML(c, p, opt, LOGO)}</body></html>`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>현품표</title><style>body{margin:0}${LABEL_CSS}</style></head><body>${labelPagesHTML(c, p, opt, LOGO)}<script>(${fitLabels.toString()})(document)</script></body></html>`;
 }
 const safe = v => String(v || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 40);
 
@@ -199,6 +199,7 @@ async function syncKB() {
   const kb = { files: {}, updatedAt: new Date().toISOString() };
   for (const f of files) kb.files[f.replace(/\.(md|txt)$/i, '')] = fs.readFileSync(path.join(PM_DIR, f), 'utf8').slice(0, 30000);
   await redis('SET', 'print:kb', JSON.stringify(kb));
+  await redis('DEL', 'print:catalog'); // PM 수량이 제품목록에 바로 반영되게
   kbSig = sig;
   log(`PM 자료 올림: ${files.join(', ') || '없음'}`);
 }

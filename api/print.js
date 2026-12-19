@@ -41,6 +41,35 @@ async function hiddenList() {
 }
 
 // 앱 제품목록에서 현품표에 찍는 칸만 (메모·단가·거래처 연락처는 내보내지 않음)
+const normCode = v => String(v || '').replace(/[*`\s]/g, '').toUpperCase();
+// PM자료 표에서 {거래처: {품번: '1,040 EA'}} 뽑기. 머리줄에 품번 칸과 '박스당' 칸이 있는 표만 (포대·발주 수량 표는 뺌)
+function parsePacks(files) {
+  const out = {};
+  for (const [name, text] of Object.entries(files || {})) {
+    const lines = String(text).split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (!lines[i].startsWith('|')) continue;
+      const head = lines[i].split('|').slice(1, -1).map(x => x.trim());
+      const ci = head.findIndex(h => /^(품번|CODE|품목번호)/i.test(h));
+      const pi = head.findIndex(h => /박스당/.test(h) && !/포대|소포장/.test(h));
+      if (ci < 0 || pi < 0) continue;
+      for (let j = i + 1; j < lines.length && lines[j].startsWith('|'); j++) {
+        const cells = lines[j].split('|').slice(1, -1).map(x => x.trim());
+        if (/^:?-+:?$/.test(cells[0] || '')) continue;
+        const code = normCode(cells[ci]), cell = String(cells[pi] || '').replace(/\*/g, '').trim();
+        const m = /^([\d,]+)\s*(EA|개)?/i.exec(cell);
+        if (!code || !m) continue;
+        const n = parseInt(m[1].replace(/,/g, ''), 10);
+        if (n > 0) (out[name] ||= {})[code] = n.toLocaleString('en-US') + ' EA';
+      }
+    }
+  }
+  return out;
+}
+async function pmPacks() {
+  try { return parsePacks(JSON.parse((hasRedis ? await redis('GET', 'print:kb') : null) || '{}').files); } catch { return {}; }
+}
+
 async function catalog() {
   const cached = hasRedis ? await redis('GET', 'print:catalog') : null;
   if (cached) return JSON.parse(cached);
@@ -59,6 +88,12 @@ async function catalog() {
     })).filter(c => c.products.length && !hidden.includes(c.name)),
     updatedAt: cat.updatedAt || '',
   };
+  // PM 자료의 '박스당 수량'을 현품표 수량으로 채움 (대표님 12/19 "수량 알고 있는건 그냥 넣어주세요"). PM 값이 더 새것이라 앞섬
+  const packs = await pmPacks();
+  for (const c of out.customers) {
+    const m = packs[c.name]; if (!m) continue;
+    for (const p of c.products) { const q = m[normCode(p.lcode || p.code)] || m[normCode(p.code)]; if (q) p.pack = q; }
+  }
   if (hasRedis) await redis('SET', 'print:catalog', JSON.stringify(out), 'EX', 1800); // 30분 보관 → Blob 읽기 최소
   return out;
 }
